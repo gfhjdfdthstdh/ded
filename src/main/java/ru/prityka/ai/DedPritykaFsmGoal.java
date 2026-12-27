@@ -176,11 +176,19 @@ public final class DedPritykaFsmGoal extends Goal {
         return nearest;
     }
 
-    /** Проверяем направление взгляда геометрически, даже если ствол закрывает модель. */
+    /** Проверяем направление взгляда и прямую видимость: стены не должны «замораживать» Деда. */
     private boolean isPlayerLookingAtDed(Player player) {
-        Vec3 toDed = ded.position().subtract(player.getEyePosition());
+        Vec3 eye = player.getEyePosition();
+        Vec3 target = ded.position().add(0.0, ded.getBbHeight() * 0.65, 0.0);
+        Vec3 toDed = target.subtract(eye);
         if (toDed.lengthSqr() < 0.0001) return true;
-        return player.getLookAngle().dot(toDed.normalize()) >= DedConfig.LOOK_DOT_THRESHOLD;
+        if (player.getLookAngle().dot(toDed.normalize()) < DedConfig.LOOK_DOT_THRESHOLD) {
+            return false;
+        }
+
+        HitResult sight = ded.level().clip(new ClipContext(
+                eye, target, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        return sight.getType() == HitResult.Type.MISS;
     }
 
     private void tickHiding(Player player) {
