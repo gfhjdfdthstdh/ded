@@ -64,7 +64,7 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
         );
         head.addOrReplaceChild(
                 "right_eye",
-                CubeListBuilder.create().texOffs(4, 60).addBox(0.5F, -4.0F, -4.55F, 2.0F, 1.0F, 0.6F),
+                CubeListBuilder.create().texOffs(8, 60).addBox(0.5F, -4.0F, -4.55F, 2.0F, 1.0F, 0.6F),
                 PartPose.offset(0.0F, 0.0F, 0.0F)
         );
 
