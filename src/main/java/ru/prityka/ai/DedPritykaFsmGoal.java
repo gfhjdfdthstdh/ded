@@ -99,7 +99,7 @@ public final class DedPritykaFsmGoal extends Goal {
         if (ambientGroanCooldown > 0) ambientGroanCooldown--;
         if (ambientGroanCooldown <= 0) {
             ded.level().playSound(null, ded.blockPosition(), PritykaSounds.GROAN,
-                    SoundSource.HOSTILE, 0.95F, 0.72F + ded.getRandom().nextFloat() * 0.22F);
+                    SoundSource.NEUTRAL, 1.15F, 0.72F + ded.getRandom().nextFloat() * 0.22F);
             ambientGroanCooldown = 120 + ded.getRandom().nextInt(100);
         }
         if (ded.getWorkbenchAmbushTarget() != null) {
@@ -638,7 +638,7 @@ public final class DedPritykaFsmGoal extends Goal {
                 if (giantStepSoundCooldown > 0) giantStepSoundCooldown--;
                 if (giantStepSoundCooldown <= 0) {
                     ded.level().playSound(null, ded.blockPosition(), PritykaSounds.GIANT_STEP,
-                            SoundSource.HOSTILE, 2.4F, 0.48F + ded.getRandom().nextFloat() * 0.12F);
+                            SoundSource.NEUTRAL, 2.4F, 0.48F + ded.getRandom().nextFloat() * 0.12F);
                     giantStepSoundCooldown = 9;
                 }
                 navigateTo(bed, DedConfig.FSM_MOVE_SPEED * 1.15);
@@ -687,14 +687,20 @@ public final class DedPritykaFsmGoal extends Goal {
         if (DedSabotageManager.plantTnt(ded, plantSpot)) {
             // После первой установки динамита Дед довольно смеётся и удирает.
             ded.level().playSound(null, ded.blockPosition(), PritykaSounds.LAUGH,
-                    SoundSource.HOSTILE, 1.5F, 0.85F + ded.getRandom().nextFloat() * 0.15F);
+                    SoundSource.NEUTRAL, 1.5F, 0.85F + ded.getRandom().nextFloat() * 0.15F);
             ded.clearSabotageBed();
             ded.setSabotageCooldown(DedConfig.SABOTAGE_MIN_INTERVAL_TICKS
                     + ded.getRandom().nextInt(DedConfig.SABOTAGE_MAX_INTERVAL_TICKS
                     - DedConfig.SABOTAGE_MIN_INTERVAL_TICKS + 1));
             ded.setDedState(DedPritykaEntity.State.FLEE);
             stateTicks = 0;
-            findAndSetHidingSpot(player, 2.0, DedConfig.HIDE_SEARCH_RADIUS);
+            findAndSetHidingSpot(player, 2.0, Math.min(8.0, DedConfig.HIDE_SEARCH_RADIUS));
+            // Если рядом нет подходящего дерева, отходит лишь на несколько блоков,
+            // а не получает бесконечный импульс в сторону от игрока.
+            if (ded.getHidingPosition() == null) {
+                Vec3 away = directionAwayFrom(player);
+                ded.setHidingSpot(null, BlockPos.containing(ded.position().add(away.scale(7.0))));
+            }
         }
     }
 
@@ -728,8 +734,17 @@ public final class DedPritykaFsmGoal extends Goal {
                 return;
             }
         } else {
+            // Резервный отход по короткому маршруту вместо постоянного задания
+            // скорости: это предотвращает разгон и улёт при повторных тиках.
             Vec3 away = directionAwayFrom(player);
-            ded.setDeltaMovement(away.x * DedConfig.FSM_MOVE_SPEED, 0.12, away.z * DedConfig.FSM_MOVE_SPEED);
+            BlockPos retreat = BlockPos.containing(ded.position().add(away.scale(6.0)));
+            navigateTo(retreat, DedConfig.FSM_MOVE_SPEED);
+            if (ded.blockPosition().distSqr(retreat) <= 3.0) {
+                ded.getNavigation().stop();
+                ded.setDedState(DedPritykaEntity.State.HIDING);
+                stateTicks = 0;
+                return;
+            }
         }
 
         if (stateTicks >= DedConfig.FLEE_MAX_TICKS) {
