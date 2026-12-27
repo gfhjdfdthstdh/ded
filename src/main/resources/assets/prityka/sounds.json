@@ -17,8 +17,7 @@
   "ded_prityka_whisper": {
     "sounds": [
       {
-        "name": "prityka:ded_prityka_ambient",
-        "pitch": 1.65,
+        "name": "prityka:ded_prityka_whisper",
         "volume": 0.65
       }
     ]
