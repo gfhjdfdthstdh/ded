@@ -24,6 +24,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import ru.prityka.config.DedConfig;
 import ru.prityka.entity.DedPritykaEntity;
+import ru.prityka.sound.PritykaSounds;
+import net.minecraft.sounds.SoundSource;
 
 /**
  * Серверный диспетчер саботажа.
@@ -179,6 +181,7 @@ public final class DedSabotageManager {
             level.explode(ded, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
                     (float) DedConfig.TNT_EXPLOSION_POWER, Level.ExplosionInteraction.TNT);
 
+            level.playSound(null, pos, PritykaSounds.AFTER_EXPLOSION, SoundSource.HOSTILE, 1.2F, 0.8F);
             wakeAndDisplaceSleepingPlayers(level, pos, ded);
             iterator.remove();
         }
