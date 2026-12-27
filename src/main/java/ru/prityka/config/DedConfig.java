@@ -46,6 +46,13 @@ public final class DedConfig {
     public static final double ENTITY_HEIGHT = 2.2;
     public static final double ATTACK_DAMAGE_HEALTH_FRACTION = 0.50;
 
+    // Редкие заряды ветра: один выстрел, затем случайная пауза 3–6 минут.
+    public static final int WIND_CHARGE_MIN_COOLDOWN_TICKS = 3600;
+    public static final int WIND_CHARGE_COOLDOWN_VARIANCE_TICKS = 3600;
+
+    // Гигант уменьшается обратно после разрушения дома.
+    public static final int GIANT_SHRINK_TICKS = 160;
+
     // Дистанции наблюдения и атаки (в блоках)
     public static final double HIDE_SEARCH_RADIUS = 32.0;
     public static final double PEEK_MIN_DISTANCE = 24.0;

@@ -10,6 +10,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownSplashPotion;
+import net.minecraft.world.entity.projectile.hurtingprojectile.windcharge.WindCharge;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.core.component.DataComponents;
@@ -54,6 +55,7 @@ public final class DedPritykaFsmGoal extends Goal {
     private int animalAttackCooldown;
     private Animal animalTarget;
     private int poisonPotionCooldown;
+    private int windChargeCooldown;
     private int nightArrowCooldown;
     private int ambientGroanCooldown;
     private int giantStepSoundCooldown;
@@ -97,6 +99,7 @@ public final class DedPritykaFsmGoal extends Goal {
 
     @Override
     public void tick() {
+        if (windChargeCooldown > 0) windChargeCooldown--;
         // Дед регулярно ворчит независимо от текущего поведения.
         if (ambientGroanCooldown > 0) ambientGroanCooldown--;
         if (ambientGroanCooldown <= 0) {
@@ -108,6 +111,8 @@ public final class DedPritykaFsmGoal extends Goal {
             tickWorkbenchAmbush();
             return;
         }
+        if (ded.getTarget() instanceof Player windTarget && windTarget.isAlive()
+                && tryThrowWindCharge(windTarget)) return;
         if (ded.isNightHunt()) {
             tickNightHunt();
             return;
@@ -333,6 +338,26 @@ public final class DedPritykaFsmGoal extends Goal {
 
         if (!throwPoisonPotionAt(player, serverLevel)) return false;
         poisonPotionCooldown = DedConfig.POISON_COOLDOWN_TICKS;
+        return true;
+    }
+
+    /** Редкий одиночный выстрел зарядом ветра с большим интервалом между атаками. */
+    private boolean tryThrowWindCharge(Player player) {
+        if (windChargeCooldown > 0 || !(ded.level() instanceof ServerLevel serverLevel)) return false;
+        double distanceSqr = ded.distanceToSqr(player);
+        if (distanceSqr < 5.0 * 5.0 || distanceSqr > 20.0 * 20.0
+                || !ded.hasLineOfSight(player)) return false;
+
+        Vec3 aim = player.getEyePosition().add(player.getDeltaMovement().scale(3.0))
+                .subtract(ded.getEyePosition());
+        if (aim.lengthSqr() < 0.001) return false;
+        WindCharge charge = new WindCharge(serverLevel, ded.getX(), ded.getY() + 1.15,
+                ded.getZ(), aim.normalize());
+        charge.setOwner(ded);
+        charge.shoot(aim.x, aim.y + 0.10, aim.z, 1.35F, 0.0F);
+        if (!serverLevel.addFreshEntity(charge)) return false;
+        windChargeCooldown = DedConfig.WIND_CHARGE_MIN_COOLDOWN_TICKS
+                + ded.getRandom().nextInt(DedConfig.WIND_CHARGE_COOLDOWN_VARIANCE_TICKS + 1);
         return true;
     }
 

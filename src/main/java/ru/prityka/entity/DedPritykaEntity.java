@@ -120,9 +120,9 @@ public final class DedPritykaEntity extends PathfinderMob {
                 ru.prityka.sabotage.DedSabotageManager.smashHouse(this, giantGrowthBed);
                 setGiantPhase(3);
             } else if (giantPhase == 3) {
-                double progress = Math.min(1.0, giantPhaseTicks / 180.0);
+                double progress = Math.min(1.0, giantPhaseTicks / (double) DedConfig.GIANT_SHRINK_TICKS);
                 if (scale != null) scale.setBaseValue(4.5 - 3.5 * progress);
-                if (giantPhaseTicks >= 180) {
+                if (giantPhaseTicks >= DedConfig.GIANT_SHRINK_TICKS) {
                     if (scale != null) scale.setBaseValue(1.0);
                     giantGrowthBed = null; giantGrowthTicks = 0; giantSmashDone = false;
                     giantPhase = 0; giantPhaseTicks = 0;
