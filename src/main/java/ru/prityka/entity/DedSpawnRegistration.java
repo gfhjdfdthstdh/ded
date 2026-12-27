@@ -24,7 +24,7 @@ public final class DedSpawnRegistration {
                 SpawnPlacementTypes.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 (type, level, reason, pos, random) ->
-                        level.getMaxLocalRawBrightness(pos) <= DedConfig.MAX_SAFE_LIGHT_LEVEL
+                        level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, pos) <= DedConfig.MAX_SAFE_LIGHT_LEVEL
         );
 
         BiomeModifications.addSpawn(
