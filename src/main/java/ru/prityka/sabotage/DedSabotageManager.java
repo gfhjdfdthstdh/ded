@@ -80,7 +80,8 @@ public final class DedSabotageManager {
                 DedPritykaEntity nearestDed = null;
                 double nearestDistance = Double.MAX_VALUE;
                 for (DedPritykaEntity ded : level.getEntitiesOfClass(DedPritykaEntity.class,
-                        search, entity -> entity.isAlive() && entity.getSabotageCooldown() <= 0)) {
+                        search, entity -> entity.isAlive() && entity.getSabotageCooldown() <= 0
+                                && entity.getSabotageBed() == null)) {
                     double distance = ded.distanceToSqr(candidate.pos().getX() + 0.5,
                             candidate.pos().getY(), candidate.pos().getZ() + 0.5);
                     if (distance < nearestDistance) {
