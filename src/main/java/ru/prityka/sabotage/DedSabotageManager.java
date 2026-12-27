@@ -1,0 +1,224 @@
+package ru.prityka.sabotage;
+
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import ru.prityka.config.DedConfig;
+import ru.prityka.entity.DedPritykaEntity;
+
+/**
+ * Серверный диспетчер саботажа.
+ * Кровать фиксируется через UseBlockCallback, а проверяется уже на следующем тике,
+ * когда ванильный код успел поставить блок.
+ */
+public final class DedSabotageManager {
+    private DedSabotageManager() {}
+
+    private record BedCandidate(BlockPos pos, int expiresIn) {}
+    private record PendingExplosion(BlockPos pos, int fuse, int entityId) {}
+
+    private static final Map<ServerLevel, List<BedCandidate>> BED_CANDIDATES = new WeakHashMap<>();
+    private static final Map<ServerLevel, List<PendingExplosion>> TNT_FUSES = new WeakHashMap<>();
+
+    public static void initialize() {
+        UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
+            if (world.isClientSide() || player.isSpectator()) return InteractionResult.PASS;
+
+            ItemStack held = player.getItemInHand(hand);
+            if (!held.is(ItemTags.BEDS)) return InteractionResult.PASS;
+
+            // Точка установки находится на грани блока, по которой игрок кликнул.
+            BlockPos candidate = hit.getBlockPos().relative(hit.getDirection()).immutable();
+            if (world instanceof ServerLevel level) {
+                BED_CANDIDATES.computeIfAbsent(level, ignored -> new ArrayList<>())
+                        .add(new BedCandidate(candidate, 5));
+            }
+            return InteractionResult.PASS;
+        });
+
+        ServerTickEvents.END_WORLD_TICK.register(DedSabotageManager::tick);
+    }
+
+    private static void tick(ServerLevel level) {
+        processBedCandidates(level);
+        processTnt(level);
+    }
+
+    /** Проверяем отложенные позиции и сообщаем ближайшим живым Дедам о новом доме. */
+    private static void processBedCandidates(ServerLevel level) {
+        List<BedCandidate> candidates = BED_CANDIDATES.get(level);
+        if (candidates == null) return;
+
+        Iterator<BedCandidate> iterator = candidates.iterator();
+        while (iterator.hasNext()) {
+            BedCandidate candidate = iterator.next();
+            BlockState state = level.getBlockState(candidate.pos());
+            if (state.getBlock() instanceof BedBlock) {
+                AABB search = new AABB(candidate.pos()).inflate(DedConfig.BED_TRIGGER_RADIUS);
+                for (DedPritykaEntity ded : level.getEntitiesOfClass(DedPritykaEntity.class,
+                        search, entity -> entity.isAlive())) {
+                    ded.setSabotageBed(candidate.pos());
+                    ded.setSabotageCooldown(0);
+                }
+                iterator.remove();
+            } else if (candidate.expiresIn() <= 0) {
+                iterator.remove();
+            } else {
+                // Уменьшаем короткое окно ожидания ванильной установки кровати.
+                candidates.set(candidates.indexOf(candidate),
+                        new BedCandidate(candidate.pos(), candidate.expiresIn() - 1));
+            }
+        }
+        if (candidates.isEmpty()) BED_CANDIDATES.remove(level);
+    }
+
+    /**
+     * Выбирает свободное место рядом с кроватью. TNT ставится на опору,
+     * не заменяя существующие блоки, двери или сундуки.
+     */
+    public static BlockPos findTntPlacement(Level level, BlockPos bed) {
+        BlockPos best = null;
+        double bestScore = Double.MAX_VALUE;
+        int radius = (int) Math.ceil(DedConfig.TNT_SEARCH_RADIUS);
+
+        for (int x = -radius; x <= radius; x++) {
+            for (int z = -radius; z <= radius; z++) {
+                double distance = x * x + z * z;
+                if (distance < 4.0 || distance > radius * radius) continue;
+
+                for (int y = -1; y <= 2; y++) {
+                    BlockPos pos = bed.offset(x, y, z);
+                    BlockState feet = level.getBlockState(pos);
+                    BlockState head = level.getBlockState(pos.above());
+                    BlockState floor = level.getBlockState(pos.below());
+
+                    if (!feet.isAir() || !head.isAir() || !floor.isFaceSturdy(level, pos.below(), Direction.UP)) {
+                        continue;
+                    }
+                    if (!level.getFluidState(pos).isEmpty()) continue;
+
+                    // Приоритет у позиции рядом со стеной или дверью дома.
+                    int walls = 0;
+                    for (Direction direction : Direction.Plane.HORIZONTAL) {
+                        BlockState neighbor = level.getBlockState(pos.relative(direction));
+                        if (!neighbor.isAir() && neighbor.isCollisionShapeFullBlock(level, pos.relative(direction))) {
+                            walls++;
+                        }
+                    }
+                    double score = distance - walls * 1.5 + Math.abs(y) * 0.25;
+                    if (score < bestScore) {
+                        bestScore = score;
+                        best = pos.immutable();
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
+    /** Ставит настоящий блок TNT. Пока идёт таймер, игрок может сломать его как обычно. */
+    public static boolean plantTnt(DedPritykaEntity ded, BlockPos pos) {
+        if (!(ded.level() instanceof ServerLevel level)) return false;
+        if (!level.getBlockState(pos).isAir()
+                || !level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)) {
+            return false;
+        }
+
+        if (!level.setBlock(pos, Blocks.TNT.defaultBlockState(), 3)) return false;
+        int fuse = DedConfig.TNT_FUSE_MIN_TICKS
+                + ded.getRandom().nextInt(DedConfig.TNT_FUSE_MAX_TICKS - DedConfig.TNT_FUSE_MIN_TICKS + 1);
+        TNT_FUSES.computeIfAbsent(level, ignored -> new ArrayList<>())
+                .add(new PendingExplosion(pos.immutable(), fuse, ded.getId()));
+        return true;
+    }
+
+    /** Таймер не срабатывает, если игрок успел добыть блок TNT до взрыва. */
+    private static void processTnt(ServerLevel level) {
+        List<PendingExplosion> fuses = TNT_FUSES.get(level);
+        if (fuses == null) return;
+
+        Iterator<PendingExplosion> iterator = fuses.iterator();
+        while (iterator.hasNext()) {
+            PendingExplosion pending = iterator.next();
+            if (!level.getBlockState(pending.pos()).is(Blocks.TNT)) {
+                iterator.remove();
+                continue;
+            }
+
+            if (pending.fuse() > 0) {
+                fuses.set(fuses.indexOf(pending),
+                        new PendingExplosion(pending.pos(), pending.fuse() - 1, pending.entityId()));
+                continue;
+            }
+
+            BlockPos pos = pending.pos();
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            DedPritykaEntity ded = level.getEntity(pending.entityId()) instanceof DedPritykaEntity found
+                    ? found : null;
+
+            // Взрыв использует штатный механизм Minecraft и обычную силу TNT.
+            level.explode(ded, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
+                    (float) DedConfig.TNT_EXPLOSION_POWER, Level.ExplosionInteraction.TNT);
+
+            wakeAndDisplaceSleepingPlayers(level, pos, ded);
+            iterator.remove();
+        }
+        if (fuses.isEmpty()) TNT_FUSES.remove(level);
+    }
+
+    /** Если игрок спал во время взрыва — будим, наносим урон и отбрасываем на свободное место. */
+    private static void wakeAndDisplaceSleepingPlayers(ServerLevel level, BlockPos blast, DedPritykaEntity ded) {
+        AABB area = new AABB(blast).inflate(6.0);
+        for (Player player : level.getEntitiesOfClass(Player.class, area, Player::isAlive)) {
+            if (!player.isSleeping()) continue;
+
+            if (player instanceof ServerPlayer serverPlayer) {
+                serverPlayer.stopSleepInBed(true, true);
+            }
+
+            float damage = (float) (player.getMaxHealth() * DedConfig.EXPLOSION_DAMAGE_HEALTH_FRACTION);
+            player.hurtServer(level, level.damageSources().explosion(ded), damage);
+
+            Vec3 away = player.position().subtract(Vec3.atCenterOf(blast));
+            if (away.lengthSqr() < 0.001) away = new Vec3(1.0, 0.0, 0.0);
+            away = away.normalize();
+
+            double distance = DedConfig.TELEPORT_MIN_DISTANCE
+                    + level.random.nextDouble() * (DedConfig.TELEPORT_MAX_DISTANCE - DedConfig.TELEPORT_MIN_DISTANCE);
+            Vec3 destination = player.position().add(away.scale(distance));
+            // Проверяем несколько точек, чтобы не телепортировать внутрь стены или потолка.
+            for (int attempt = 0; attempt < 8; attempt++) {
+                AABB movedBox = player.getBoundingBox().move(destination.subtract(player.position()));
+                if (level.noCollision(player, movedBox)
+                        && level.getBlockState(BlockPos.containing(destination).below()).isSolid()) {
+                    if (player instanceof ServerPlayer serverPlayer) {
+                        serverPlayer.teleportTo(destination.x, destination.y, destination.z);
+                    } else {
+                        player.teleportTo(destination.x, destination.y, destination.z);
+                    }
+                    break;
+                }
+                destination = destination.add(away.scale(0.5));
+            }
+        }
+    }
+}
