@@ -9,7 +9,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.projectile.ThrownPotion;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownSplashPotion;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.core.component.DataComponents;
@@ -300,10 +300,9 @@ public final class DedPritykaFsmGoal extends Goal {
                 || flatLook.normalize().dot(flatToDed.normalize()) > DedConfig.POISON_BEHIND_DOT) return false;
         if (ded.getRandom().nextInt(DedConfig.POISON_CHANCE_PER_TICK) != 0) return false;
 
-        ThrownPotion potion = new ThrownPotion(serverLevel, ded);
+        ThrownSplashPotion potion = new ThrownSplashPotion(serverLevel, ded, stack);
         ItemStack stack = new ItemStack(Items.SPLASH_POTION);
         stack.set(DataComponents.POTION_CONTENTS, new PotionContents(Potions.POISON));
-        potion.setItem(stack);
         Vec3 aim = player.getEyePosition().add(player.getDeltaMovement().scale(4.0))
                 .subtract(potion.position());
         potion.shoot(aim.x, aim.y + 0.08, aim.z, DedConfig.POISON_THROW_SPEED,
