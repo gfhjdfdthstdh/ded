@@ -1,0 +1,303 @@
+package ru.prityka.ai;
+
+import java.util.EnumSet;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
+import net.minecraft.world.level.pathfinder.Path;
+import ru.prityka.config.DedConfig;
+import ru.prityka.entity.DedPritykaEntity;
+
+/**
+ * Главный контроллер поведения Деда.
+ * Цель намеренно одна: так состояния не конфликтуют за управление навигацией.
+ */
+public final class DedPritykaFsmGoal extends Goal {
+    private final DedPritykaEntity ded;
+    private int stateTicks;
+    private int lookAwayTicks;
+    private int nextLookThreshold;
+    private int rescanTicks;
+    private boolean hitApplied;
+
+    public DedPritykaFsmGoal(DedPritykaEntity ded) {
+        this.ded = ded;
+        this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        this.nextLookThreshold = DedConfig.LOOK_AWAY_MIN_TICKS;
+    }
+
+    @Override
+    public boolean canUse() {
+        return ded.isAlive() && ded.getTarget() instanceof Player;
+    }
+
+    @Override
+    public boolean canContinueToUse() {
+        return ded.isAlive() && ded.getTarget() instanceof Player;
+    }
+
+    @Override
+    public void start() {
+        stateTicks = 0;
+        lookAwayTicks = 0;
+        nextLookThreshold = randomLookThreshold();
+        ded.setDedState(DedPritykaEntity.State.HIDING);
+    }
+
+    @Override
+    public void stop() {
+        ded.getNavigation().stop();
+        ded.setDeltaMovement(Vec3.ZERO);
+    }
+
+    @Override
+    public void tick() {
+        if (!(ded.getTarget() instanceof Player player) || !player.isAlive()) {
+            return;
+        }
+
+        stateTicks++;
+        if (isPlayerLookingAtDed(player)) {
+            lookAwayTicks = 0;
+        } else {
+            lookAwayTicks++;
+        }
+
+        // При дистанции меньше десяти блоков Дед бросается даже если его заметили.
+        if (ded.getDedState() != DedPritykaEntity.State.ATTACK
+                && ded.getDedState() != DedPritykaEntity.State.FLEE
+                && ded.distanceToSqr(player) <= DedConfig.ATTACK_DISTANCE * DedConfig.ATTACK_DISTANCE) {
+            beginAttack();
+        }
+
+        // Если Дед замечен издали — замирает полностью, навигация и инерция гасятся.
+        if (isPlayerLookingAtDed(player)
+                && ded.distanceToSqr(player) > DedConfig.ATTACK_DISTANCE * DedConfig.ATTACK_DISTANCE
+                && ded.getDedState() != DedPritykaEntity.State.ATTACK
+                && ded.getDedState() != DedPritykaEntity.State.FLEE) {
+            ded.setDedState(DedPritykaEntity.State.HIDING);
+            ded.getNavigation().stop();
+            ded.setDeltaMovement(Vec3.ZERO);
+            ded.getLookControl().setLookAt(ded.getX(), ded.getY(), ded.getZ());
+            return;
+        }
+
+        if (ded.getDedState() != DedPritykaEntity.State.ATTACK
+                && ded.getDedState() != DedPritykaEntity.State.FLEE
+                && ded.distanceToSqr(player) <= DedConfig.UNWATCHED_ATTACK_DISTANCE * DedConfig.UNWATCHED_ATTACK_DISTANCE
+                && lookAwayTicks >= nextLookThreshold) {
+            beginAttack();
+        }
+
+        switch (ded.getDedState()) {
+            case HIDING -> tickHiding(player);
+            case PEERING -> tickPeering(player);
+            case STALKING -> tickStalking(player);
+            case ATTACK -> tickAttack(player);
+            case FLEE -> tickFlee(player);
+            case SABOTAGE -> {
+                // Состояние SABOTAGE подключим к обработчику установки кровати на следующем этапе.
+                ded.setDedState(DedPritykaEntity.State.HIDING);
+            }
+        }
+    }
+
+    /** Проверяем направление взгляда геометрически, даже если ствол закрывает модель. */
+    private boolean isPlayerLookingAtDed(Player player) {
+        Vec3 toDed = ded.position().subtract(player.getEyePosition());
+        if (toDed.lengthSqr() < 0.0001) return true;
+        return player.getLookAngle().dot(toDed.normalize()) >= DedConfig.LOOK_DOT_THRESHOLD;
+    }
+
+    private void tickHiding(Player player) {
+        if (ded.getHidingPosition() == null || ++rescanTicks >= DedConfig.FSM_RESCAN_TICKS) {
+            rescanTicks = 0;
+            findAndSetHidingSpot(player, DedConfig.PEEK_MIN_DISTANCE, DedConfig.PEEK_MAX_DISTANCE);
+        }
+
+        BlockPos hide = ded.getHidingPosition();
+        if (hide == null) {
+            // Если деревьев поблизости нет, не бежим на игрока: медленно смещаемся в тень.
+            return;
+        }
+
+        if (ded.blockPosition().distSqr(hide) > 3.0) {
+            navigateTo(hide, DedConfig.FSM_MOVE_SPEED);
+        } else if (stateTicks >= DedConfig.PEEK_WAIT_TICKS) {
+            ded.setDedState(DedPritykaEntity.State.PEERING);
+            stateTicks = 0;
+        }
+    }
+
+    /** Подглядывает из-за ствола и ждёт, пока игрок отвернётся или уйдёт дальше. */
+    private void tickPeering(Player player) {
+        ded.getNavigation().stop();
+        ded.setDeltaMovement(Vec3.ZERO);
+        ded.getLookControl().setLookAt(player, 90.0F, 35.0F);
+
+        if (ded.distanceToSqr(player) > DedConfig.PEEK_MAX_DISTANCE * DedConfig.PEEK_MAX_DISTANCE
+                || stateTicks >= DedConfig.PEEK_WAIT_TICKS * 2) {
+            ded.setDedState(DedPritykaEntity.State.STALKING);
+            stateTicks = 0;
+        }
+    }
+
+    /** Ищет следующий ствол на краю радиуса наблюдения и перебегает к нему. */
+    private void tickStalking(Player player) {
+        if (stateTicks == 1 || ded.getHidingPosition() == null
+                || ded.blockPosition().distSqr(ded.getHidingPosition()) <= 3.0) {
+            findAndSetHidingSpot(player, DedConfig.PEEK_MIN_DISTANCE, DedConfig.PEEK_MAX_DISTANCE);
+        }
+
+        BlockPos hide = ded.getHidingPosition();
+        if (hide != null) {
+            navigateTo(hide, DedConfig.FSM_MOVE_SPEED);
+            if (ded.blockPosition().distSqr(hide) <= 3.0) {
+                ded.setDedState(DedPritykaEntity.State.HIDING);
+                stateTicks = 0;
+            }
+        } else {
+            ded.setDedState(DedPritykaEntity.State.HIDING);
+            stateTicks = 0;
+        }
+    }
+
+    private void beginAttack() {
+        ded.setDedState(DedPritykaEntity.State.ATTACK);
+        stateTicks = 0;
+        hitApplied = false;
+        ded.getNavigation().stop();
+    }
+
+    /** Рывок длится секунду; удар применяется один раз в момент наскока. */
+    private void tickAttack(Player player) {
+        ded.getLookControl().setLookAt(player, 180.0F, 90.0F);
+        Vec3 direction = player.position().subtract(ded.position()).normalize();
+        if (stateTicks <= DedConfig.ATTACK_BOOST_TICKS) {
+            ded.setDeltaMovement(direction.x * DedConfig.ATTACK_BOOST_SPEED,
+                    DedConfig.ATTACK_JUMP_POWER,
+                    direction.z * DedConfig.ATTACK_BOOST_SPEED);
+        }
+
+        if (!hitApplied && stateTicks >= DedConfig.ATTACK_HIT_TICK
+                && ded.distanceToSqr(player) <= DedConfig.ATTACK_HIT_DISTANCE * DedConfig.ATTACK_HIT_DISTANCE) {
+            hitApplied = true;
+            if (ded.level() instanceof ServerLevel serverLevel) {
+                float damage = (float) (player.getMaxHealth() * DedConfig.ATTACK_DAMAGE_HEALTH_FRACTION);
+                player.hurtServer(serverLevel, ded.damageSources().mobAttack(ded), damage);
+                player.knockback(DedConfig.ATTACK_KNOCKBACK, -direction.x, -direction.z,
+                        ded.damageSources().mobAttack(ded), damage);
+            }
+        }
+
+        if (stateTicks >= DedConfig.ATTACK_BOOST_TICKS) {
+            ded.setDedState(DedPritykaEntity.State.FLEE);
+            stateTicks = 0;
+            findAndSetHidingSpot(player, 2.0, DedConfig.HIDE_SEARCH_RADIUS);
+        }
+    }
+
+    /** После наскока Дед отскакивает от игрока и ищет ближайшее укрытие. */
+    private void tickFlee(Player player) {
+        BlockPos hide = ded.getHidingPosition();
+        if (hide == null || stateTicks == 1) {
+            findAndSetHidingSpot(player, 2.0, DedConfig.HIDE_SEARCH_RADIUS);
+            hide = ded.getHidingPosition();
+        }
+
+        if (hide != null) {
+            navigateTo(hide, DedConfig.FSM_MOVE_SPEED * 1.2);
+            if (ded.blockPosition().distSqr(hide) <= 4.0) {
+                ded.setDedState(DedPritykaEntity.State.HIDING);
+                stateTicks = 0;
+                lookAwayTicks = 0;
+                nextLookThreshold = randomLookThreshold();
+                return;
+            }
+        } else {
+            Vec3 away = ded.position().subtract(player.position()).normalize();
+            ded.setDeltaMovement(away.x * DedConfig.FSM_MOVE_SPEED, 0.12, away.z * DedConfig.FSM_MOVE_SPEED);
+        }
+
+        if (stateTicks >= DedConfig.FLEE_MAX_TICKS) {
+            ded.setDedState(DedPritykaEntity.State.HIDING);
+            stateTicks = 0;
+        }
+    }
+
+    /** Ищем бревно, а точку остановки ставим с противоположной от игрока стороны. */
+    private void findAndSetHidingSpot(Player player, double minDistance, double maxDistance) {
+        BlockPos origin = player.blockPosition();
+        BlockPos bestTree = null;
+        BlockPos bestHide = null;
+        double bestScore = Double.MAX_VALUE;
+
+        int radius = (int) Math.ceil(maxDistance);
+        for (int x = -radius; x <= radius; x++) {
+            for (int z = -radius; z <= radius; z++) {
+                if (x * x + z * z > radius * radius) continue;
+                for (int y = -4; y <= 4; y++) {
+                    BlockPos log = origin.offset(x, y, z);
+                    if (!ded.level().getBlockState(log).is(BlockTags.LOGS)) continue;
+
+                    Vec3 away = new Vec3(log.getX() + 0.5 - player.getX(), 0.0,
+                            log.getZ() + 0.5 - player.getZ());
+                    if (away.lengthSqr() < 0.01) continue;
+                    away = away.normalize();
+
+                    BlockPos hide = BlockPos.containing(
+                            log.getX() + 0.5 + away.x * DedConfig.TREE_HIDE_OFFSET,
+                            log.getY(),
+                            log.getZ() + 0.5 + away.z * DedConfig.TREE_HIDE_OFFSET
+                    );
+                    double distance = Math.sqrt(hide.distToCenterSqr(player.position()));
+                    if (distance < minDistance || distance > maxDistance) continue;
+                    if (!isSafeStandingSpot(hide)) continue;
+
+                    double score = Math.abs(distance - (minDistance + maxDistance) * 0.5)
+                            + ded.distanceToSqr(hide.getX() + 0.5, hide.getY(), hide.getZ() + 0.5) * 0.025;
+                    if (score < bestScore) {
+                        bestScore = score;
+                        bestTree = log;
+                        bestHide = hide;
+                    }
+                }
+            }
+        }
+
+        if (bestHide != null) {
+            ded.setHidingSpot(bestTree, bestHide);
+        }
+    }
+
+    /** Не выбираем огонь и воздух над пустотой — укрытие должно быть достижимым и безопасным. */
+    private boolean isSafeStandingSpot(BlockPos pos) {
+        BlockState feet = ded.level().getBlockState(pos);
+        BlockState head = ded.level().getBlockState(pos.above());
+        BlockState floor = ded.level().getBlockState(pos.below());
+        if (!feet.isAir() || !head.isAir() || floor.isAir()) return false;
+        return ded.level().getMaxLocalRawBrightness(pos) <= DedConfig.MAX_SAFE_LIGHT_LEVEL;
+    }
+
+    /** Путь устанавливаем напрямую, чтобы не пересоздавать его каждый тик. */
+    private void navigateTo(BlockPos pos, double speed) {
+        PathNavigation navigation = ded.getNavigation();
+        if (navigation.isDone() || navigation.getPath() == null
+                || navigation.getPath().getTarget() == null
+                || !navigation.getPath().getTarget().equals(pos)) {
+            Path path = navigation.createPath(pos, 0);
+            if (path != null) navigation.setPath(path, speed);
+        }
+    }
+
+    private int randomLookThreshold() {
+        return DedConfig.LOOK_AWAY_MIN_TICKS
+                + ded.getRandom().nextInt(DedConfig.LOOK_AWAY_MAX_TICKS - DedConfig.LOOK_AWAY_MIN_TICKS + 1);
+    }
+}
