@@ -10,6 +10,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
@@ -33,6 +34,8 @@ public final class DedPritykaFsmGoal extends Goal {
     private int nextLookThreshold;
     private int rescanTicks;
     private boolean hitApplied;
+    private int brightScanCooldown;
+    private BlockPos cachedBrightSpot;
 
     public DedPritykaFsmGoal(DedPritykaEntity ded) {
         this.ded = ded;
@@ -159,6 +162,19 @@ public final class DedPritykaFsmGoal extends Goal {
 
     /** Возвращает ближайший блок, где освещённость превышает допустимый порог. */
     private BlockPos findNearbyBrightSpot() {
+        // Проверяем блоковый свет, а не суммарную освещённость: дневное небо
+        // не должно заставлять Деда бесконечно убегать на открытой местности.
+        if (brightScanCooldown > 0) {
+            brightScanCooldown--;
+            if (cachedBrightSpot != null
+                    && ded.blockPosition().distSqr(cachedBrightSpot) <= Math.pow(DedConfig.LIGHT_AVOID_RADIUS + 1.0, 2)
+                    && ded.level().getBrightness(LightLayer.BLOCK, cachedBrightSpot) > DedConfig.MAX_SAFE_LIGHT_LEVEL) {
+                return cachedBrightSpot;
+            }
+            if (cachedBrightSpot == null) return null;
+        }
+
+        brightScanCooldown = 5;
         BlockPos origin = ded.blockPosition();
         BlockPos nearest = null;
         double nearestDistance = Double.MAX_VALUE;
@@ -168,7 +184,7 @@ public final class DedPritykaFsmGoal extends Goal {
                 for (int z = -radius; z <= radius; z++) {
                     if (x * x + y * y + z * z > radius * radius) continue;
                     BlockPos pos = origin.offset(x, y, z);
-                    if (ded.level().getMaxLocalRawBrightness(pos) <= DedConfig.MAX_SAFE_LIGHT_LEVEL) continue;
+                    if (ded.level().getBrightness(LightLayer.BLOCK, pos) <= DedConfig.MAX_SAFE_LIGHT_LEVEL) continue;
                     double distance = origin.distSqr(pos);
                     if (distance < nearestDistance) {
                         nearestDistance = distance;
@@ -177,6 +193,7 @@ public final class DedPritykaFsmGoal extends Goal {
                 }
             }
         }
+        cachedBrightSpot = nearest;
         return nearest;
     }
 
