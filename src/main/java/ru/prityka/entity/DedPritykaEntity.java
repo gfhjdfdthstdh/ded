@@ -20,7 +20,6 @@ import ru.prityka.config.DedConfig;
 public final class DedPritykaEntity extends PathfinderMob {
     public DedPritykaEntity(EntityType<? extends DedPritykaEntity> type, Level level) {
         super(type, level);
-        this.setPersistenceRequired();
     }
 
     /** Базовые характеристики: Дед живучий, быстрый и опасный вблизи. */
