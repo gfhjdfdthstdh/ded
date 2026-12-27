@@ -79,6 +79,11 @@ public final class DedPritykaFsmGoal extends Goal {
         }
 
         stateTicks++;
+        if (ded.isGrowingGiant()) {
+            ded.getNavigation().stop();
+            ded.setDedState(DedPritykaEntity.State.SABOTAGE);
+            return;
+        }
 
         // Дед боится ярких источников: ищем ближайший участок света в радиусе трёх блоков.
         BlockPos brightSpot = findNearbyBrightSpot();

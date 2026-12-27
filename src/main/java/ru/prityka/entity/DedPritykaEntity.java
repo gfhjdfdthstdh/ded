@@ -33,6 +33,9 @@ public final class DedPritykaEntity extends PathfinderMob {
     private net.minecraft.core.BlockPos hidingPosition;
     private net.minecraft.core.BlockPos sabotageBed;
     private int sabotageCooldown;
+    private net.minecraft.core.BlockPos giantGrowthBed;
+    private int giantGrowthTicks;
+    private boolean giantSmashDone;
 
     public State getDedState() {
         int ordinal = this.entityData.get(DATA_DED_STATE);
@@ -46,6 +49,11 @@ public final class DedPritykaEntity extends PathfinderMob {
 
     public boolean isParachuteOpen() { return this.entityData.get(DATA_PARACHUTE_OPEN); }
     public void setParachuteOpen(boolean open) { this.entityData.set(DATA_PARACHUTE_OPEN, open); }
+    public boolean isGrowingGiant() { return giantGrowthBed != null; }
+    public void beginGiantGrowth(net.minecraft.core.BlockPos bed) {
+        giantGrowthBed = bed.immutable(); giantGrowthTicks = 0; giantSmashDone = false;
+        setParachuteOpen(false); setDedState(State.SABOTAGE); getNavigation().stop();
+    }
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
@@ -65,6 +73,18 @@ public final class DedPritykaEntity extends PathfinderMob {
     public void tick() {
         super.tick();
         if (sabotageCooldown > 0) sabotageCooldown--;
+        if (giantGrowthBed != null && !level().isClientSide()) {
+            giantGrowthTicks++;
+            double progress = Math.min(1.0, giantGrowthTicks / 240.0);
+            var scale = getAttribute(Attributes.SCALE);
+            if (scale != null) scale.setBaseValue(1.0 + 4.0 * progress);
+            getNavigation().stop();
+            setDeltaMovement(0.0, getDeltaMovement().y, 0.0);
+            if (giantGrowthTicks >= 240 && !giantSmashDone) {
+                giantSmashDone = true;
+                ru.prityka.sabotage.DedSabotageManager.smashHouse(this, giantGrowthBed);
+            }
+        }
     }
     public void setHidingSpot(net.minecraft.core.BlockPos tree, net.minecraft.core.BlockPos position) {
         this.hidingTree = tree;
@@ -82,7 +102,8 @@ public final class DedPritykaEntity extends PathfinderMob {
                 .add(Attributes.MOVEMENT_SPEED, DedConfig.MOVEMENT_SPEED)
                 .add(Attributes.ATTACK_DAMAGE, DedConfig.BASE_ATTACK_DAMAGE)
                 .add(Attributes.FOLLOW_RANGE, DedConfig.FOLLOW_RANGE)
-                .add(Attributes.KNOCKBACK_RESISTANCE, DedConfig.KNOCKBACK_RESISTANCE);
+                .add(Attributes.KNOCKBACK_RESISTANCE, DedConfig.KNOCKBACK_RESISTANCE)
+                .add(Attributes.SCALE, 1.0);
     }
 
     // Вертикальный наскок — часть анимации атаки; падение после него

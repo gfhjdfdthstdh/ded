@@ -128,6 +128,17 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
     }
 
     @Override
+    public void renderToBuffer(net.minecraft.client.renderer.PoseStack poseStack,
+                               net.minecraft.client.renderer.VertexConsumer buffer,
+                               int packedLight, int packedOverlay, int color) {
+        boolean visible = this.parachute.visible;
+        this.parachute.visible = false;
+        super.renderToBuffer(poseStack, buffer, packedLight, packedOverlay, color);
+        this.parachute.visible = visible;
+        if (visible) this.parachute.render(poseStack, buffer, packedLight, packedOverlay, 0xFF55A630);
+    }
+
+    @Override
     public void setupAnim(DedPritykaRenderState state) {
         super.setupAnim(state);
         this.parachute.visible = state.parachuteOpen;

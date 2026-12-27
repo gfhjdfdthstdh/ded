@@ -41,6 +41,7 @@ public final class DedSabotageManager {
 
     private static final Map<ServerLevel, List<BedCandidate>> BED_CANDIDATES = new WeakHashMap<>();
     private static final Map<ServerLevel, List<PendingExplosion>> TNT_FUSES = new WeakHashMap<>();
+    private static final Map<ServerLevel, Integer> BED_PLACEMENT_COUNTS = new WeakHashMap<>();
 
     public static void initialize() {
         UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
@@ -86,8 +87,7 @@ public final class DedSabotageManager {
                 DedPritykaEntity nearestDed = null;
                 double nearestDistance = Double.MAX_VALUE;
                 for (DedPritykaEntity ded : level.getEntitiesOfClass(DedPritykaEntity.class,
-                        search, entity -> entity.isAlive() && entity.getSabotageCooldown() <= 0
-                                && entity.getSabotageBed() == null)) {
+                        search, entity -> entity.isAlive() && entity.getSabotageBed() == null)) {
                     double distance = ded.distanceToSqr(candidate.pos().getX() + 0.5,
                             candidate.pos().getY(), candidate.pos().getZ() + 0.5);
                     if (distance < nearestDistance) {
@@ -97,7 +97,11 @@ public final class DedSabotageManager {
                 }
                 // Одну новую кровать саботирует только один ближайший Дед:
                 // иначе несколько существ одновременно поставят TNT у одного дома.
-                if (nearestDed != null) nearestDed.setSabotageBed(candidate.pos());
+                if (nearestDed != null) {
+                    int placements = BED_PLACEMENT_COUNTS.merge(level, 1, Integer::sum);
+                    if (placements >= 2) nearestDed.beginGiantGrowth(candidate.pos());
+                    else nearestDed.setSabotageBed(candidate.pos());
+                }
                 iterator.remove();
             } else if (candidate.expiresIn() <= 0) {
                 iterator.remove();
@@ -107,6 +111,19 @@ public final class DedSabotageManager {
             }
         }
         if (candidates.isEmpty()) BED_CANDIDATES.remove(level);
+    }
+
+    /** Гигантский Дед проламывает дом вокруг повторно установленной кровати. */
+    public static void smashHouse(DedPritykaEntity ded, BlockPos bed) {
+        if (!(ded.level() instanceof ServerLevel level)) return;
+        int radius = 6;
+        for (int x = -radius; x <= radius; x++) for (int z = -radius; z <= radius; z++)
+            for (int y = -1; y <= 6; y++) {
+                BlockPos pos = bed.offset(x, y, z);
+                if (!pos.equals(bed) && !level.getBlockState(pos).isAir()) level.destroyBlock(pos, true, ded);
+            }
+        level.explode(ded, bed.getX() + 0.5, bed.getY() + 1.0, bed.getZ() + 0.5, 6.0F, Level.ExplosionInteraction.TNT);
+        level.playSound(null, bed, PritykaSounds.AFTER_EXPLOSION, SoundSource.HOSTILE, 2.0F, 0.55F);
     }
 
     /**
