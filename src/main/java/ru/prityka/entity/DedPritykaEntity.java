@@ -23,11 +23,24 @@ public final class DedPritykaEntity extends PathfinderMob {
     private State dedState = State.HIDING;
     private net.minecraft.core.BlockPos hidingTree;
     private net.minecraft.core.BlockPos hidingPosition;
+    private net.minecraft.core.BlockPos sabotageBed;
+    private int sabotageCooldown;
 
     public State getDedState() { return dedState; }
     public void setDedState(State state) { this.dedState = state; }
     public net.minecraft.core.BlockPos getHidingTree() { return hidingTree; }
     public net.minecraft.core.BlockPos getHidingPosition() { return hidingPosition; }
+    public net.minecraft.core.BlockPos getSabotageBed() { return sabotageBed; }
+    public void setSabotageBed(net.minecraft.core.BlockPos pos) { this.sabotageBed = pos; }
+    public void clearSabotageBed() { this.sabotageBed = null; }
+    public int getSabotageCooldown() { return sabotageCooldown; }
+    public void setSabotageCooldown(int ticks) { this.sabotageCooldown = ticks; }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (sabotageCooldown > 0) sabotageCooldown--;
+    }
     public void setHidingSpot(net.minecraft.core.BlockPos tree, net.minecraft.core.BlockPos position) {
         this.hidingTree = tree;
         this.hidingPosition = position;
