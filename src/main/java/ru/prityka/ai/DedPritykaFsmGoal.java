@@ -51,6 +51,8 @@ public final class DedPritykaFsmGoal extends Goal {
     public void start() {
         stateTicks = 0;
         lookAwayTicks = 0;
+        // Первое укрытие ищем сразу, не заставляя Деда стоять первые две секунды.
+        rescanTicks = DedConfig.FSM_RESCAN_TICKS;
         nextLookThreshold = randomLookThreshold();
         ded.setDedState(DedPritykaEntity.State.HIDING);
     }
