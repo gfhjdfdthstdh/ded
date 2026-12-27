@@ -36,7 +36,7 @@ public final class DedPritykaEntity extends PathfinderMob {
     protected void registerGoals() {
         // Базовые цели нужны для тестирования появления и выбора игрока.
         // В FSM-этапе эти цели будут заменены собственными goal-классами.
-        this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 32.0F));
+        this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, (float) DedConfig.IDLE_LOOK_RANGE));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
