@@ -18,8 +18,8 @@ public final class DedCommands {
     public static void initialize() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
                 dispatcher.register(Commands.literal("prityka")
-                        .requires(source -> source.getEntity() instanceof ServerPlayer player
-                                && source.getServer().getPlayerList().isOp(player.getGameProfile()))
+                        // Команда доступна игрокам; права на команды контролируются настройками мира/сервера.
+                        .requires(source -> source.getEntity() instanceof ServerPlayer)
                         .then(Commands.literal("spawn")
                                 .executes(context -> spawn(context.getSource().getPlayerOrException())))));
     }
