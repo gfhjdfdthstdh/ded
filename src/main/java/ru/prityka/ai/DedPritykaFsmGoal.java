@@ -382,7 +382,9 @@ public final class DedPritykaFsmGoal extends Goal {
 
         if (DedSabotageManager.plantTnt(ded, plantSpot)) {
             ded.clearSabotageBed();
-            ded.setSabotageCooldown(DedConfig.SABOTAGE_COOLDOWN_AFTER_BED_TICKS);
+            ded.setSabotageCooldown(DedConfig.SABOTAGE_MIN_INTERVAL_TICKS
+                    + ded.getRandom().nextInt(DedConfig.SABOTAGE_MAX_INTERVAL_TICKS
+                    - DedConfig.SABOTAGE_MIN_INTERVAL_TICKS + 1));
             ded.setDedState(DedPritykaEntity.State.FLEE);
             stateTicks = 0;
             findAndSetHidingSpot(player, 2.0, DedConfig.HIDE_SEARCH_RADIUS);
