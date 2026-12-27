@@ -158,7 +158,7 @@ public final class DedSabotageManager {
         List<PendingExplosion> fuses = TNT_FUSES.get(level);
         if (fuses == null) return;
 
-        Iterator<PendingExplosion> iterator = fuses.iterator();
+        ListIterator<PendingExplosion> iterator = fuses.listIterator();
         while (iterator.hasNext()) {
             PendingExplosion pending = iterator.next();
             if (!level.getBlockState(pending.pos()).is(Blocks.TNT)) {
@@ -167,8 +167,8 @@ public final class DedSabotageManager {
             }
 
             if (pending.fuse() > 0) {
-                fuses.set(fuses.indexOf(pending),
-                        new PendingExplosion(pending.pos(), pending.fuse() - 1, pending.entityId()));
+                iterator.set(new PendingExplosion(
+                        pending.pos(), pending.fuse() - 1, pending.entityId()));
                 continue;
             }
 
