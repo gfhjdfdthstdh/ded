@@ -25,6 +25,20 @@ public final class DedConfig {
     public static final double ATTACK_DISTANCE = 10.0;
     public static final double UNWATCHED_ATTACK_DISTANCE = 16.0;
     public static final double TOTEM_KEEP_DISTANCE = 16.0;
+    public static final double LOOK_DOT_THRESHOLD = 0.94;
+    public static final int LOOK_AWAY_MIN_TICKS = 40;
+    public static final int LOOK_AWAY_MAX_TICKS = 60;
+    public static final int FSM_RESCAN_TICKS = 40;
+    public static final int PEEK_WAIT_TICKS = 45;
+    public static final int ATTACK_BOOST_TICKS = 20;
+    public static final int ATTACK_HIT_TICK = 8;
+    public static final int FLEE_MAX_TICKS = 100;
+    public static final double FSM_MOVE_SPEED = 1.12;
+    public static final double ATTACK_BOOST_SPEED = 1.75;
+    public static final double ATTACK_JUMP_POWER = 0.62;
+    public static final double ATTACK_HIT_DISTANCE = 2.8;
+    public static final double ATTACK_KNOCKBACK = 2.8;
+    public static final double TREE_HIDE_OFFSET = 1.15;
 
     // Свет и саботаж
     public static final int MAX_SAFE_LIGHT_LEVEL = 7;
