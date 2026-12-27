@@ -14,7 +14,7 @@
       "prityka:ded_prityka_after_explosion"
     ]
   },
-  "ded_prityka_whisper": {
+  "ded_prityka_groan": {\n    "sounds": [\n      {\n        "name": "prityka:ded_prityka_ambient",\n        "volume": 0.85,\n        "pitch": 0.8\n      }\n    ]\n  },\n  "ded_prityka_whisper": {
     "sounds": [
       {
         "name": "prityka:ded_prityka_whisper",
