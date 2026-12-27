@@ -116,7 +116,7 @@ public final class DedPritykaFsmGoal extends Goal {
                 && ded.getDedState() != DedPritykaEntity.State.ATTACK) {
             ded.setDedState(DedPritykaEntity.State.FLEE);
             ded.getNavigation().stop();
-            Vec3 away = ded.position().subtract(player.position()).normalize();
+            Vec3 away = directionAwayFrom(player);
             ded.setDeltaMovement(away.x * DedConfig.FSM_MOVE_SPEED * 1.4, 0.12, away.z * DedConfig.FSM_MOVE_SPEED * 1.4);
             return;
         }
@@ -281,6 +281,17 @@ public final class DedPritykaFsmGoal extends Goal {
         }
     }
 
+    /** Безопасное направление отхода при совпавших координатах Деда и игрока. */
+    private Vec3 directionAwayFrom(Player player) {
+        Vec3 away = ded.position().subtract(player.position());
+        away = new Vec3(away.x, 0.0, away.z);
+        if (away.lengthSqr() < 0.0001) {
+            away = new Vec3(ded.getRandom().nextBoolean() ? 1.0 : -1.0, 0.0,
+                    ded.getRandom().nextBoolean() ? 1.0 : -1.0);
+        }
+        return away.normalize();
+    }
+
     private boolean isRepelledByTotem(Player player) {
         return player.getMainHandItem().is(PritykaItems.REPULSION_TOTEM)
                 || player.getOffhandItem().is(PritykaItems.REPULSION_TOTEM);
@@ -305,7 +316,7 @@ public final class DedPritykaFsmGoal extends Goal {
             ded.setDedState(DedPritykaEntity.State.FLEE);
             stateTicks = 0;
             ded.getNavigation().stop();
-            Vec3 away = ded.position().subtract(player.position()).normalize();
+            Vec3 away = directionAwayFrom(player);
             ded.setDeltaMovement(away.x * DedConfig.FSM_MOVE_SPEED * 1.4, 0.12,
                     away.z * DedConfig.FSM_MOVE_SPEED * 1.4);
             return;
@@ -396,7 +407,7 @@ public final class DedPritykaFsmGoal extends Goal {
                 return;
             }
         } else {
-            Vec3 away = ded.position().subtract(player.position()).normalize();
+            Vec3 away = directionAwayFrom(player);
             ded.setDeltaMovement(away.x * DedConfig.FSM_MOVE_SPEED, 0.12, away.z * DedConfig.FSM_MOVE_SPEED);
         }
 
