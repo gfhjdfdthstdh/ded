@@ -4,6 +4,7 @@ import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import ru.prityka.entity.DedEntityTypes;
 import ru.prityka.config.DedConfig;
 
 /** Главная точка входа мода «Дед Притыка». */
@@ -19,6 +20,8 @@ public final class PritykaMod implements ModInitializer {
     @Override
     public void onInitialize() {
         DedConfig.validate();
-        LOGGER.info("Дед Притыка: каркас мода загружен. Лес пока спокоен...");
+        // Инициализируем регистрацию существа и его атрибутов до загрузки миров.
+        DedEntityTypes.initialize();
+        LOGGER.info("Дед Притыка проснулся. Теперь в лесу кто-то есть...");
     }
 }
