@@ -127,6 +127,13 @@ public final class DedPritykaFsmGoal extends Goal {
             ded.level().playSound(null, ded.blockPosition(), PritykaSounds.WHISPER, SoundSource.HOSTILE, 0.9F, 0.9F);
         }
 
+        // Иногда Дед недовольно ворчит, когда выслеживает игрока поблизости.
+        if (ded.distanceToSqr(player) <= DedConfig.GROAN_DISTANCE * DedConfig.GROAN_DISTANCE
+                && ded.getRandom().nextInt(DedConfig.GROAN_CHANCE_PER_TICK) == 0) {
+            ded.level().playSound(null, ded.blockPosition(), PritykaSounds.GROAN,
+                    SoundSource.HOSTILE, 0.85F, 0.78F + ded.getRandom().nextFloat() * 0.18F);
+        }
+
         // При дистанции меньше десяти блоков Дед бросается даже если его заметили.
         if (ded.getDedState() != DedPritykaEntity.State.ATTACK
                 && ded.getDedState() != DedPritykaEntity.State.FLEE
@@ -333,19 +340,20 @@ public final class DedPritykaFsmGoal extends Goal {
                     direction.z * DedConfig.ATTACK_BOOST_SPEED);
         }
 
-        // Дед может пролететь сквозь точку удара между тиками: учитываем
-        // увеличенный хитбокс и скорость рывка, а не только малый радиус.
-        double impactRange = DedConfig.ATTACK_HIT_DISTANCE + DedConfig.ATTACK_BOOST_SPEED;
-        boolean contact = ded.getBoundingBox().inflate(0.65).intersects(player.getBoundingBox())
-                || ded.distanceToSqr(player) <= impactRange * impactRange;
-        if (!hitApplied && stateTicks >= DedConfig.ATTACK_HIT_TICK && contact) {
+        // Удар наносится в начале самого наскока, пока Дед ещё не пролетел
+        // мимо цели. Начальная дистанция уже ограничена ATTACK_DISTANCE.
+        // Не привязываем урон к пересечению хитбоксов: быстрый рывок мог
+        // перескочить через игрока между серверными тиками.
+        if (!hitApplied && stateTicks >= DedConfig.ATTACK_HIT_TICK) {
             hitApplied = true;
-            if (ded.level() instanceof ServerLevel serverLevel) {
+            if (ded.level() instanceof ServerLevel serverLevel
+                    && ded.distanceToSqr(player) <= DedConfig.ATTACK_HIT_DISTANCE * DedConfig.ATTACK_HIT_DISTANCE) {
                 float damage = (float) (player.getMaxHealth() * DedConfig.ATTACK_DAMAGE_HEALTH_FRACTION);
-                boolean damaged = player.hurtServer(serverLevel, ded.damageSources().mobAttack(ded), damage);
+                var damageSource = ded.damageSources().mobAttack(ded);
+                boolean damaged = player.hurtServer(serverLevel, damageSource, damage);
                 if (damaged) {
                     player.knockback(DedConfig.ATTACK_KNOCKBACK, -direction.x, -direction.z,
-                            ded.damageSources().mobAttack(ded), damage);
+                            damageSource, damage);
                 }
             }
         }
