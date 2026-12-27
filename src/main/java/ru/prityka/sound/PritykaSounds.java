@@ -14,6 +14,8 @@ public final class PritykaSounds {
     public static final SoundEvent AFTER_EXPLOSION = register("ded_prityka_after_explosion");
     public static final SoundEvent WHISPER = register("ded_prityka_whisper");
     public static final SoundEvent GROAN = register("ded_prityka_groan");
+    public static final SoundEvent LAUGH = register("ded_prityka_laugh");
+    public static final SoundEvent GIANT_STEP = register("ded_prityka_giant_step");
 
     private static SoundEvent register(String name) {
         return Registry.register(BuiltInRegistries.SOUND_EVENT, PritykaMod.id(name),

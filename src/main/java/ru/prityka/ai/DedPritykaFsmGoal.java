@@ -55,6 +55,8 @@ public final class DedPritykaFsmGoal extends Goal {
     private Animal animalTarget;
     private int poisonPotionCooldown;
     private int nightArrowCooldown;
+    private int ambientGroanCooldown;
+    private int giantStepSoundCooldown;
     private int workbenchAmbushPhase;
     private int workbenchAmbushTicks;
     private BlockPos workbenchRetreatTarget;
@@ -93,6 +95,13 @@ public final class DedPritykaFsmGoal extends Goal {
 
     @Override
     public void tick() {
+        // Дед регулярно ворчит независимо от текущего поведения.
+        if (ambientGroanCooldown > 0) ambientGroanCooldown--;
+        if (ambientGroanCooldown <= 0) {
+            ded.level().playSound(null, ded.blockPosition(), PritykaSounds.GROAN,
+                    SoundSource.HOSTILE, 0.95F, 0.72F + ded.getRandom().nextFloat() * 0.22F);
+            ambientGroanCooldown = 120 + ded.getRandom().nextInt(100);
+        }
         if (ded.getWorkbenchAmbushTarget() != null) {
             tickWorkbenchAmbush();
             return;
@@ -344,8 +353,18 @@ public final class DedPritykaFsmGoal extends Goal {
         ded.getLookControl().setLookAt(player, 50.0F, 50.0F);
         Vec3 delta = player.getEyePosition().subtract(ded.getEyePosition());
         double distance = delta.length();
-        if (distance > 3.5 && distance < DedConfig.FOLLOW_RANGE) ded.getNavigation().moveTo(player, 1.05);
-        else ded.getNavigation().stop();
+        // Держит дистанцию для стрельбы: не подходит вплотную к игроку.
+        if (distance > 16.0 && distance < DedConfig.FOLLOW_RANGE) {
+            ded.getNavigation().moveTo(player, 0.85);
+        } else if (distance < 10.0) {
+            Vec3 away = ded.position().subtract(player.position());
+            away = new Vec3(away.x, 0.0, away.z);
+            if (away.lengthSqr() < 0.001) away = new Vec3(1.0, 0.0, 0.0);
+            BlockPos retreat = BlockPos.containing(ded.position().add(away.normalize().scale(8.0)));
+            navigateTo(retreat, 0.95);
+        } else {
+            ded.getNavigation().stop();
+        }
         if (nightArrowCooldown > 0) nightArrowCooldown--;
         if (nightArrowCooldown <= 0 && distance <= DedConfig.FOLLOW_RANGE && ded.hasLineOfSight(player)) {
             net.minecraft.world.entity.projectile.arrow.Arrow arrow =
@@ -615,7 +634,15 @@ public final class DedPritykaFsmGoal extends Goal {
         }
         if (phase == 1) {
             double distance = ded.distanceToSqr(bed.getX() + 0.5, bed.getY(), bed.getZ() + 0.5);
-            if (distance > 25.0) navigateTo(bed, DedConfig.FSM_MOVE_SPEED * 1.15);
+            if (distance > 25.0) {
+                if (giantStepSoundCooldown > 0) giantStepSoundCooldown--;
+                if (giantStepSoundCooldown <= 0) {
+                    ded.level().playSound(null, ded.blockPosition(), PritykaSounds.GIANT_STEP,
+                            SoundSource.HOSTILE, 2.4F, 0.48F + ded.getRandom().nextFloat() * 0.12F);
+                    giantStepSoundCooldown = 9;
+                }
+                navigateTo(bed, DedConfig.FSM_MOVE_SPEED * 1.15);
+            }
             else {
                 ded.getNavigation().stop();
                 ded.setDeltaMovement(Vec3.ZERO);
@@ -658,6 +685,9 @@ public final class DedPritykaFsmGoal extends Goal {
         }
 
         if (DedSabotageManager.plantTnt(ded, plantSpot)) {
+            // После первой установки динамита Дед довольно смеётся и удирает.
+            ded.level().playSound(null, ded.blockPosition(), PritykaSounds.LAUGH,
+                    SoundSource.HOSTILE, 1.5F, 0.85F + ded.getRandom().nextFloat() * 0.15F);
             ded.clearSabotageBed();
             ded.setSabotageCooldown(DedConfig.SABOTAGE_MIN_INTERVAL_TICKS
                     + ded.getRandom().nextInt(DedConfig.SABOTAGE_MAX_INTERVAL_TICKS
