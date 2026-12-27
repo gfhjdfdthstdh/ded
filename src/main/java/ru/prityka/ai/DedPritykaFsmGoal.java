@@ -3,6 +3,7 @@ package ru.prityka.ai;
 import java.util.EnumSet;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -414,6 +415,13 @@ public final class DedPritykaFsmGoal extends Goal {
                     if (distance < minDistance || distance > maxDistance) continue;
                     if (!isSafeStandingSpot(hide)) continue;
 
+                    // Проверяем полный хитбокс существа, а не только два блока по высоте.
+                    AABB targetBox = ded.getBoundingBox().move(
+                            hide.getX() + 0.5 - ded.getX(),
+                            hide.getY() - ded.getY(),
+                            hide.getZ() + 0.5 - ded.getZ());
+                    if (!ded.level().noCollision(ded, targetBox)) continue;
+
                     // Укрытие должно действительно скрывать Деда: луч от глаз игрока
                     // к точке за стволом обязан встретить блок, а не проходить насквозь.
                     HitResult cover = ded.level().clip(new ClipContext(
@@ -433,17 +441,17 @@ public final class DedPritykaFsmGoal extends Goal {
             }
         }
 
-        if (bestHide != null) {
-            ded.setHidingSpot(bestTree, bestHide);
-        }
+        // Не сохраняем старую точку, если её дерево исчезло или нового укрытия нет.
+        ded.setHidingSpot(bestTree, bestHide);
     }
 
-    /** Не выбираем огонь и воздух над пустотой — укрытие должно быть достижимым и безопасным. */
+    /** Не выбираем огонь и воздух над пустотой — укрытие должно быть устойчивым. */
     private boolean isSafeStandingSpot(BlockPos pos) {
         BlockState feet = ded.level().getBlockState(pos);
         BlockState head = ded.level().getBlockState(pos.above());
         BlockState floor = ded.level().getBlockState(pos.below());
-        if (!feet.isAir() || !head.isAir() || floor.isAir()) return false;
+        if (!feet.isAir() || !head.isAir()
+                || !floor.isFaceSturdy(ded.level(), pos.below(), Direction.UP)) return false;
         return ded.level().getMaxLocalRawBrightness(pos) <= DedConfig.MAX_SAFE_LIGHT_LEVEL;
     }
 
