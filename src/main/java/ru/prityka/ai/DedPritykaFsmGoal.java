@@ -13,6 +13,7 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.level.pathfinder.Path;
 import ru.prityka.config.DedConfig;
 import ru.prityka.entity.DedPritykaEntity;
+import ru.prityka.sabotage.DedSabotageManager;
 
 /**
  * Главный контроллер поведения Деда.
@@ -69,6 +70,14 @@ public final class DedPritykaFsmGoal extends Goal {
             lookAwayTicks++;
         }
 
+        // Новая кровать поблизости имеет приоритет над обычной охотой.
+        if (ded.getSabotageBed() != null && ded.getSabotageCooldown() <= 0
+                && ded.getDedState() != DedPritykaEntity.State.ATTACK
+                && ded.getDedState() != DedPritykaEntity.State.FLEE) {
+            ded.setDedState(DedPritykaEntity.State.SABOTAGE);
+            stateTicks = 0;
+        }
+
         // При дистанции меньше десяти блоков Дед бросается даже если его заметили.
         if (ded.getDedState() != DedPritykaEntity.State.ATTACK
                 && ded.getDedState() != DedPritykaEntity.State.FLEE
@@ -101,10 +110,7 @@ public final class DedPritykaFsmGoal extends Goal {
             case STALKING -> tickStalking(player);
             case ATTACK -> tickAttack(player);
             case FLEE -> tickFlee(player);
-            case SABOTAGE -> {
-                // Состояние SABOTAGE подключим к обработчику установки кровати на следующем этапе.
-                ded.setDedState(DedPritykaEntity.State.HIDING);
-            }
+            case SABOTAGE -> tickSabotage(player);
         }
     }
 
@@ -197,6 +203,44 @@ public final class DedPritykaFsmGoal extends Goal {
         }
 
         if (stateTicks >= DedConfig.ATTACK_BOOST_TICKS) {
+            ded.setDedState(DedPritykaEntity.State.FLEE);
+            stateTicks = 0;
+            findAndSetHidingSpot(player, 2.0, DedConfig.HIDE_SEARCH_RADIUS);
+        }
+    }
+
+    /** Крадётся к дому, оставляет TNT у стены и немедленно уходит в укрытие. */
+    private void tickSabotage(Player player) {
+        BlockPos bed = ded.getSabotageBed();
+        if (bed == null) {
+            ded.setDedState(DedPritykaEntity.State.HIDING);
+            stateTicks = 0;
+            return;
+        }
+
+        if (ded.distanceToSqr(bed.getX() + 0.5, bed.getY(), bed.getZ() + 0.5)
+                > DedConfig.BED_TRIGGER_RADIUS * DedConfig.BED_TRIGGER_RADIUS * 4.0) {
+            // Если дом слишком далеко, оставляем метку на потом и возвращаемся к охоте.
+            ded.setDedState(DedPritykaEntity.State.HIDING);
+            stateTicks = 0;
+            return;
+        }
+
+        BlockPos plantSpot = DedSabotageManager.findTntPlacement(ded.level(), bed);
+        if (plantSpot == null) {
+            // Дом окружён блоками/светом — не ломаем постройки игрока ради установки TNT.
+            return;
+        }
+
+        if (ded.blockPosition().distSqr(plantSpot) > DedConfig.SABOTAGE_APPROACH_DISTANCE
+                * DedConfig.SABOTAGE_APPROACH_DISTANCE) {
+            navigateTo(plantSpot, DedConfig.FSM_MOVE_SPEED);
+            return;
+        }
+
+        if (DedSabotageManager.plantTnt(ded, plantSpot)) {
+            ded.clearSabotageBed();
+            ded.setSabotageCooldown(DedConfig.SABOTAGE_COOLDOWN_AFTER_BED_TICKS);
             ded.setDedState(DedPritykaEntity.State.FLEE);
             stateTicks = 0;
             findAndSetHidingSpot(player, 2.0, DedConfig.HIDE_SEARCH_RADIUS);
