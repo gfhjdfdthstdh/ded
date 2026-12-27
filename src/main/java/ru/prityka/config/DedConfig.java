@@ -43,7 +43,7 @@ public final class DedConfig {
     public static final double FSM_MOVE_SPEED = 1.12;
     public static final double ATTACK_BOOST_SPEED = 1.35;
     public static final double ATTACK_JUMP_POWER = 0.55;
-    public static final double ATTACK_HIT_DISTANCE = 2.8;
+    public static final double ATTACK_HIT_DISTANCE = 4.0;
     public static final double ATTACK_KNOCKBACK = 2.8;
     public static final double TREE_HIDE_OFFSET = 1.15;
 

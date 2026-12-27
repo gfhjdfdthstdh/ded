@@ -94,6 +94,20 @@ public final class DedPritykaFsmGoal extends Goal {
             return;
         }
 
+        // Саботаж кровати — задача высшего приоритета: если Дед уже получил цель,
+        // он прекращает даже начатый наскок и не переключается на атаку до установки TNT.
+        if (ded.getSabotageBed() != null && ded.getSabotageCooldown() <= 0) {
+            if (ded.getDedState() != DedPritykaEntity.State.SABOTAGE) {
+                ded.setDedState(DedPritykaEntity.State.SABOTAGE);
+                stateTicks = 0;
+                hitApplied = true;
+                ded.getNavigation().stop();
+                ded.setDeltaMovement(Vec3.ZERO);
+            }
+            tickSabotage(player);
+            return;
+        }
+
         // Один и тот же результат проверки взгляда используем во всём тике:
         // это исключает двойной raycast и расхождение условий в пределах кадра.
         boolean playerLookingAtDed = isPlayerLookingAtDed(player);
@@ -101,14 +115,6 @@ public final class DedPritykaFsmGoal extends Goal {
             lookAwayTicks = 0;
         } else {
             lookAwayTicks++;
-        }
-
-        // Новая кровать поблизости имеет приоритет над обычной охотой.
-        if (ded.getSabotageBed() != null && ded.getSabotageCooldown() <= 0
-                && ded.getDedState() != DedPritykaEntity.State.ATTACK
-                && ded.getDedState() != DedPritykaEntity.State.FLEE) {
-            ded.setDedState(DedPritykaEntity.State.SABOTAGE);
-            stateTicks = 0;
         }
 
         // Тотем отталкивания не даёт Деду подойти ближе защитной дистанции.
@@ -137,6 +143,7 @@ public final class DedPritykaFsmGoal extends Goal {
         // При дистанции меньше десяти блоков Дед бросается даже если его заметили.
         if (ded.getDedState() != DedPritykaEntity.State.ATTACK
                 && ded.getDedState() != DedPritykaEntity.State.FLEE
+                && ded.getDedState() != DedPritykaEntity.State.SABOTAGE
                 && ded.distanceToSqr(player) <= DedConfig.ATTACK_DISTANCE * DedConfig.ATTACK_DISTANCE) {
             beginAttack();
         }
@@ -145,7 +152,8 @@ public final class DedPritykaFsmGoal extends Goal {
         if (playerLookingAtDed
                 && ded.distanceToSqr(player) > DedConfig.ATTACK_DISTANCE * DedConfig.ATTACK_DISTANCE
                 && ded.getDedState() != DedPritykaEntity.State.ATTACK
-                && ded.getDedState() != DedPritykaEntity.State.FLEE) {
+                && ded.getDedState() != DedPritykaEntity.State.FLEE
+                && ded.getDedState() != DedPritykaEntity.State.SABOTAGE) {
             ded.setDedState(DedPritykaEntity.State.HIDING);
             ded.getNavigation().stop();
             ded.setDeltaMovement(Vec3.ZERO);
@@ -155,6 +163,7 @@ public final class DedPritykaFsmGoal extends Goal {
 
         if (ded.getDedState() != DedPritykaEntity.State.ATTACK
                 && ded.getDedState() != DedPritykaEntity.State.FLEE
+                && ded.getDedState() != DedPritykaEntity.State.SABOTAGE
                 && ded.distanceToSqr(player) <= DedConfig.UNWATCHED_ATTACK_DISTANCE * DedConfig.UNWATCHED_ATTACK_DISTANCE
                 && lookAwayTicks >= nextLookThreshold) {
             beginAttack();
@@ -340,21 +349,19 @@ public final class DedPritykaFsmGoal extends Goal {
                     direction.z * DedConfig.ATTACK_BOOST_SPEED);
         }
 
-        // Удар наносится в начале самого наскока, пока Дед ещё не пролетел
-        // мимо цели. Начальная дистанция уже ограничена ATTACK_DISTANCE.
-        // Не привязываем урон к пересечению хитбоксов: быстрый рывок мог
-        // перескочить через игрока между серверными тиками.
-        if (!hitApplied && stateTicks >= DedConfig.ATTACK_HIT_TICK) {
-            hitApplied = true;
-            if (ded.level() instanceof ServerLevel serverLevel
-                    && ded.distanceToSqr(player) <= DedConfig.ATTACK_HIT_DISTANCE * DedConfig.ATTACK_HIT_DISTANCE) {
-                float damage = (float) (player.getMaxHealth() * DedConfig.ATTACK_DAMAGE_HEALTH_FRACTION);
-                var damageSource = ded.damageSources().mobAttack(ded);
-                boolean damaged = player.hurtServer(serverLevel, damageSource, damage);
-                if (damaged) {
-                    player.knockback(DedConfig.ATTACK_KNOCKBACK, -direction.x, -direction.z,
-                            damageSource, damage);
-                }
+        // Проверяем контакт на каждом тике наскока, а не в одной поздней точке:
+        // при высокой скорости Дед мог пролетать мимо игрока до ATTACK_HIT_TICK.
+        // Радиус оставляет небольшой запас для рассинхронизации серверных позиций.
+        if (!hitApplied && stateTicks >= 2
+                && ded.level() instanceof ServerLevel serverLevel
+                && (ded.getBoundingBox().inflate(0.75).intersects(player.getBoundingBox())
+                    || ded.distanceToSqr(player) <= DedConfig.ATTACK_HIT_DISTANCE * DedConfig.ATTACK_HIT_DISTANCE)) {
+            float damage = (float) (player.getMaxHealth() * DedConfig.ATTACK_DAMAGE_HEALTH_FRACTION);
+            var damageSource = ded.damageSources().mobAttack(ded);
+            if (player.hurtServer(serverLevel, damageSource, damage)) {
+                hitApplied = true;
+                player.knockback(DedConfig.ATTACK_KNOCKBACK, -direction.x, -direction.z,
+                        damageSource, damage);
             }
         }
 
