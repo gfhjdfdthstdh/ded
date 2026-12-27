@@ -100,7 +100,7 @@ public final class DedJoinSpawnManager {
         if (!level.getBlockState(pos.below()).isSolid()) return false;
         if (!level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) return false;
         if (!level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty()) return false;
-        if (level.getMaxLocalRawBrightness(pos) > DedConfig.MAX_SAFE_LIGHT_LEVEL) return false;
+        if (level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, pos) > DedConfig.MAX_SAFE_LIGHT_LEVEL) return false;
         return level.getFluidState(pos).isEmpty() && level.getFluidState(pos.above()).isEmpty();
     }
 }
