@@ -5,7 +5,6 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
 
-import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
@@ -32,10 +31,6 @@ public final class DedJoinSpawnManager {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
                 JOIN_TIMERS.put(handler.player.getUUID(), DedConfig.FIRST_SPAWN_DELAY_TICKS));
 
-        // Смена измерения не должна сбрасывать ожидание: Дед появится рядом с игроком.
-        ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) ->
-                JOIN_TIMERS.putIfAbsent(player.getUUID(), 1));
-
         ServerTickEvents.END_SERVER_TICK.register(DedJoinSpawnManager::tick);
     }
 
@@ -55,7 +50,7 @@ public final class DedJoinSpawnManager {
                 continue;
             }
 
-            ServerLevel level = player.serverLevel();
+            ServerLevel level = (ServerLevel) player.level();
 
             // Если Дед уже живёт рядом (например, после переподключения), второго не создаём.
             AABB nearby = player.getBoundingBox().inflate(DedConfig.FIRST_SPAWN_DUPLICATE_RADIUS);
@@ -88,8 +83,9 @@ public final class DedJoinSpawnManager {
             DedPritykaEntity ded = DedEntityTypes.DED_PRITYKA.create(level, EntitySpawnReason.EVENT);
             if (ded == null) return false;
 
-            ded.moveTo(surface.getX() + 0.5, surface.getY(), surface.getZ() + 0.5,
-                    player.getRandom().nextFloat() * 360.0F, 0.0F);
+            ded.setPos(surface.getX() + 0.5, surface.getY(), surface.getZ() + 0.5);
+            ded.setYRot(player.getRandom().nextFloat() * 360.0F);
+            ded.setXRot(0.0F);
             if (!level.noCollision(ded, ded.getBoundingBox())) continue;
 
             // Сразу выбираем HIDING: Дед появляется неподалёку и пытается скрыться.
