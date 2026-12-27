@@ -13,6 +13,7 @@ public final class DedConfig {
     public static final double BASE_ATTACK_DAMAGE = 4.0;
     public static final double FOLLOW_RANGE = 40.0;
     public static final double KNOCKBACK_RESISTANCE = 0.15;
+    public static final double IDLE_LOOK_RANGE = 32.0;
     public static final double ENTITY_WIDTH = 0.85;
     public static final double ENTITY_HEIGHT = 2.2;
     public static final double ATTACK_DAMAGE_HEALTH_FRACTION = 0.50;
