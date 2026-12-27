@@ -27,9 +27,9 @@ public final class DedPritykaEntity extends PathfinderMob {
         return PathfinderMob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, DedConfig.MAX_HEALTH)
                 .add(Attributes.MOVEMENT_SPEED, DedConfig.MOVEMENT_SPEED)
-                .add(Attributes.ATTACK_DAMAGE, 4.0)
-                .add(Attributes.FOLLOW_RANGE, 40.0)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 0.15);
+                .add(Attributes.ATTACK_DAMAGE, DedConfig.BASE_ATTACK_DAMAGE)
+                .add(Attributes.FOLLOW_RANGE, DedConfig.FOLLOW_RANGE)
+                .add(Attributes.KNOCKBACK_RESISTANCE, DedConfig.KNOCKBACK_RESISTANCE);
     }
 
     @Override
