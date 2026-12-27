@@ -1,0 +1,6 @@
+{
+  "ded_prityka_ambient": { "sounds": ["prityka:ded_prityka_ambient"] },
+  "ded_prityka_attack": { "sounds": ["prityka:ded_prityka_attack"] },
+  "ded_prityka_after_explosion": { "sounds": ["prityka:ded_prityka_after_explosion"] },
+  "ded_prityka_whisper": { "sounds": ["prityka:ded_prityka_whisper"] }
+}
