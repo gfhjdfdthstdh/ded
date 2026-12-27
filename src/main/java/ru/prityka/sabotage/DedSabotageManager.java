@@ -5,6 +5,9 @@ import java.util.Iterator;
 import java.util.ListIterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.HashSet;
+import java.util.UUID;
 import java.util.WeakHashMap;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -47,6 +50,7 @@ public final class DedSabotageManager {
     private static final Map<ServerLevel, List<BedCandidate>> BED_CANDIDATES = new WeakHashMap<>();
     private static final Map<ServerLevel, List<WorkbenchCandidate>> WORKBENCH_CANDIDATES = new WeakHashMap<>();
     private static final Map<ServerLevel, List<PendingExplosion>> TNT_FUSES = new WeakHashMap<>();
+    private static final Map<ServerLevel, Set<UUID>> WORKBENCH_SEEN_PLAYERS = new WeakHashMap<>();
     private static final Map<ServerLevel, Integer> BED_PLACEMENT_COUNTS = new WeakHashMap<>();
 
     public static void initialize() {
@@ -92,13 +96,14 @@ public final class DedSabotageManager {
                     && candidate.player().isAlive()) {
                 AABB area = new AABB(candidate.pos()).inflate(32.0);
                 Player player = candidate.player();
-                boolean firstWorkbench = !player.getTags().contains("prityka_first_workbench_seen");
+                Set<UUID> seenPlayers = WORKBENCH_SEEN_PLAYERS.computeIfAbsent(level, ignored -> new HashSet<>());
+                boolean firstWorkbench = !seenPlayers.contains(player.getUUID());
                 if (firstWorkbench) {
                     // Первый верстак: создаём ровно одного Деда возле места установки.
                     DedPritykaEntity spawned = spawnWorkbenchDed(level, candidate.pos(), player);
                     if (spawned != null) {
                         spawned.beginWorkbenchAmbush(player);
-                        player.addTag("prityka_first_workbench_seen");
+                        seenPlayers.add(player.getUUID());
                     } else {
                         // Не помечаем событие завершённым, если рядом не нашлось места для спавна.
                         iterator.set(new WorkbenchCandidate(player, candidate.pos(), 1));
