@@ -17,7 +17,6 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.BedItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
@@ -50,7 +49,7 @@ public final class DedSabotageManager {
             ItemStack held = player.getItemInHand(hand);
             // Проверяем сам тип предмета: не полагаемся на тег предметов,
             // который может отличаться между версиями/наборами данных.
-            if (!(held.getItem() instanceof BedItem)) return InteractionResult.PASS;
+            if (!held.is(ItemTags.BEDS)) return InteractionResult.PASS;
 
             if (world instanceof ServerLevel level) {
                 List<BedCandidate> candidates = BED_CANDIDATES.computeIfAbsent(
