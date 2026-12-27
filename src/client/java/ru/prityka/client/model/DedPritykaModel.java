@@ -132,5 +132,26 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
         this.rightLeg.xRot = Mth.cos(swing + Mth.PI) * 0.8F * amount;
         this.leftArm.xRot = Mth.cos(swing + Mth.PI) * 0.55F * amount - 0.18F;
         this.rightArm.xRot = Mth.cos(swing) * 0.55F * amount - 0.18F;
+
+        // Даже на месте Дед едва заметно покачивается, будто тяжело дышит.
+        float idle = state.ageInTicks * 0.045F;
+        this.body.xRot = 0.38F + Mth.sin(idle) * 0.025F;
+        this.body.yRot = Mth.sin(idle * 0.55F) * 0.035F;
+        this.head.zRot = Mth.sin(idle * 0.7F) * 0.025F;
+
+        // При наскоке он резко подаётся вперёд и выбрасывает обе длинные руки.
+        if (state.dedState == ru.prityka.entity.DedPritykaEntity.State.ATTACK) {
+            float lunge = Mth.sin(Mth.clamp(state.ageInTicks * 0.8F, 0.0F, Mth.PI));
+            this.body.xRot = 0.38F - 0.28F * lunge;
+            this.leftArm.xRot = -1.65F * lunge;
+            this.rightArm.xRot = -1.65F * lunge;
+            this.head.xRot -= 0.18F * lunge;
+        } else if (state.dedState == ru.prityka.entity.DedPritykaEntity.State.PEERING
+                || state.dedState == ru.prityka.entity.DedPritykaEntity.State.HIDING) {
+            // В укрытии голова чуть наклонена: Дед осторожно выглядывает из-за ствола.
+            this.head.zRot += 0.06F;
+            this.leftArm.xRot -= 0.08F;
+            this.rightArm.xRot -= 0.08F;
+        }
     }
 }
