@@ -15,6 +15,27 @@ public final class DedConfig {
     public static final double KNOCKBACK_RESISTANCE = 0.15;
     public static final double IDLE_LOOK_RANGE = 32.0;
 
+    // Блуждание, грибы и охота на мирных животных
+    public static final int IDLE_WANDER_RADIUS = 9;
+    public static final int IDLE_WANDER_INTERVAL_TICKS = 100;
+    public static final double IDLE_WANDER_SPEED = 0.42;
+    public static final int MUSHROOM_CHANCE_PER_TICK = 180;
+    public static final int MUSHROOM_COOLDOWN_TICKS = 900;
+    public static final int ANIMAL_RESCAN_TICKS = 30;
+    public static final double ANIMAL_SEARCH_RADIUS = 18.0;
+    public static final double ANIMAL_HUNT_SPEED = 0.95;
+    public static final double ANIMAL_ATTACK_DAMAGE = 7.0;
+    public static final int ANIMAL_ATTACK_COOLDOWN_TICKS = 24;
+
+    // Редкое зелье отравления со спины
+    public static final int POISON_CHANCE_PER_TICK = 420;
+    public static final int POISON_COOLDOWN_TICKS = 1200;
+    public static final double POISON_MIN_DISTANCE = 4.0;
+    public static final double POISON_MAX_DISTANCE = 11.0;
+    public static final double POISON_BEHIND_DOT = -0.35;
+    public static final float POISON_THROW_SPEED = 0.95F;
+    public static final float POISON_THROW_INACCURACY = 5.0F;
+
     // Гарантированное первое появление после входа игрока.
     public static final int FIRST_SPAWN_DELAY_TICKS = 1200;
     public static final int FIRST_SPAWN_MIN_DISTANCE = 18;

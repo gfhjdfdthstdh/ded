@@ -8,6 +8,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.projectile.ThrownPotion;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.phys.AABB;
@@ -39,6 +47,13 @@ public final class DedPritykaFsmGoal extends Goal {
     private boolean hitApplied;
     private int brightScanCooldown;
     private BlockPos cachedBrightSpot;
+    private BlockPos idleWanderTarget;
+    private int idleWanderTicks;
+    private int mushroomCooldown;
+    private int animalScanCooldown;
+    private int animalAttackCooldown;
+    private Animal animalTarget;
+    private int poisonPotionCooldown;
 
     public DedPritykaFsmGoal(DedPritykaEntity ded) {
         this.ded = ded;
@@ -48,12 +63,12 @@ public final class DedPritykaFsmGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        return ded.isAlive() && ded.getTarget() instanceof Player;
+        return ded.isAlive();
     }
 
     @Override
     public boolean canContinueToUse() {
-        return ded.isAlive() && ded.getTarget() instanceof Player;
+        return ded.isAlive();
     }
 
     @Override
@@ -75,10 +90,13 @@ public final class DedPritykaFsmGoal extends Goal {
     @Override
     public void tick() {
         if (!(ded.getTarget() instanceof Player player) || !player.isAlive()) {
+            tickIdleBehavior();
             return;
         }
 
         stateTicks++;
+        if (poisonPotionCooldown > 0) poisonPotionCooldown--;
+        if (animalTarget != null) animalTarget = null;
         if (ded.isGrowingGiant()) {
             if (ded.distanceToSqr(player) <= DedConfig.ATTACK_DISTANCE * DedConfig.ATTACK_DISTANCE
                     && ded.getDedState() != DedPritykaEntity.State.ATTACK
@@ -155,6 +173,12 @@ public final class DedPritykaFsmGoal extends Goal {
                     SoundSource.HOSTILE, 0.85F, 0.78F + ded.getRandom().nextFloat() * 0.18F);
         }
 
+        // Редкая подлая атака: если Дед оказался за спиной и игрок отвернулся,
+        // он метает взрывное зелье отравления, затем долго ждёт следующего случая.
+        if (tryThrowPoisonPotion(player)) {
+            return;
+        }
+
         // При дистанции меньше десяти блоков Дед бросается даже если его заметили.
         if (ded.getDedState() != DedPritykaEntity.State.ATTACK
                 && ded.getDedState() != DedPritykaEntity.State.FLEE
@@ -192,6 +216,101 @@ public final class DedPritykaFsmGoal extends Goal {
             case FLEE -> tickFlee(player);
             case SABOTAGE -> tickSabotage(player);
         }
+    }
+
+    /** Поведение, когда рядом нет цели-игрока: тихое блуждание, грибы и охота. */
+    private void tickIdleBehavior() {
+        if (!(ded.level() instanceof ServerLevel serverLevel) || ded.isGrowingGiant()) return;
+        if (mushroomCooldown > 0) mushroomCooldown--;
+        if (animalAttackCooldown > 0) animalAttackCooldown--;
+        if (animalScanCooldown > 0) animalScanCooldown--;
+
+        // Сначала Дед ищет ближайшее мирное животное и преследует его.
+        if (animalScanCooldown <= 0 || animalTarget == null || !animalTarget.isAlive()) {
+            animalScanCooldown = DedConfig.ANIMAL_RESCAN_TICKS;
+            animalTarget = ded.level().getEntitiesOfClass(Animal.class,
+                    ded.getBoundingBox().inflate(DedConfig.ANIMAL_SEARCH_RADIUS),
+                    animal -> animal.isAlive() && !animal.isBaby())
+                    .stream().min(java.util.Comparator.comparingDouble(ded::distanceToSqr)).orElse(null);
+        }
+        if (animalTarget != null && animalTarget.isAlive()) {
+            idleWanderTarget = null;
+            ded.getLookControl().setLookAt(animalTarget, 30.0F, 30.0F);
+            if (ded.distanceToSqr(animalTarget) > 2.8 * 2.8) {
+                ded.getNavigation().moveTo(animalTarget, DedConfig.ANIMAL_HUNT_SPEED);
+            } else {
+                ded.getNavigation().stop();
+                if (animalAttackCooldown <= 0) {
+                    animalTarget.hurtServer(serverLevel, ded.damageSources().mobAttack(ded),
+                            (float) DedConfig.ANIMAL_ATTACK_DAMAGE);
+                    animalAttackCooldown = DedConfig.ANIMAL_ATTACK_COOLDOWN_TICKS;
+                }
+            }
+            return;
+        }
+
+        // Иногда оставляет коричневый гриб на подходящей поверхности.
+        if (mushroomCooldown <= 0 && ded.getRandom().nextInt(DedConfig.MUSHROOM_CHANCE_PER_TICK) == 0) {
+            BlockPos mushroomPos = ded.blockPosition();
+            if (!ded.level().getBlockState(mushroomPos).isAir()) mushroomPos = mushroomPos.above();
+            var mushroom = net.minecraft.world.level.block.Blocks.BROWN_MUSHROOM.defaultBlockState();
+            if (ded.level().getBlockState(mushroomPos).isAir() && mushroom.canSurvive(ded.level(), mushroomPos)) {
+                ded.level().setBlock(mushroomPos, mushroom, 3);
+            }
+            mushroomCooldown = DedConfig.MUSHROOM_COOLDOWN_TICKS;
+        }
+
+        // Выбирает новую точку и неторопливо гуляет вокруг места появления.
+        if (idleWanderTicks > 0) idleWanderTicks--;
+        if (idleWanderTarget == null || idleWanderTicks <= 0
+                || ded.blockPosition().distSqr(idleWanderTarget) <= 2.25
+                || ded.getNavigation().isDone()) {
+            idleWanderTicks = DedConfig.IDLE_WANDER_INTERVAL_TICKS;
+            BlockPos origin = ded.blockPosition();
+            for (int attempt = 0; attempt < 8; attempt++) {
+                BlockPos candidate = origin.offset(
+                        ded.getRandom().nextInt(DedConfig.IDLE_WANDER_RADIUS * 2 + 1) - DedConfig.IDLE_WANDER_RADIUS,
+                        0,
+                        ded.getRandom().nextInt(DedConfig.IDLE_WANDER_RADIUS * 2 + 1) - DedConfig.IDLE_WANDER_RADIUS);
+                if (ded.level().getBlockState(candidate).isAir()
+                        && ded.level().getBlockState(candidate.above()).isAir()
+                        && ded.level().getBlockState(candidate.below()).isFaceSturdy(ded.level(), candidate.below(), Direction.UP)) {
+                    idleWanderTarget = candidate.immutable();
+                    break;
+                }
+            }
+        }
+        if (idleWanderTarget != null) {
+            ded.getNavigation().moveTo(idleWanderTarget.getX() + 0.5, idleWanderTarget.getY(),
+                    idleWanderTarget.getZ() + 0.5, DedConfig.IDLE_WANDER_SPEED);
+        }
+    }
+
+    /** Проверяет, находится ли Дед за спиной игрока, и бросает splash-зелье яда. */
+    private boolean tryThrowPoisonPotion(Player player) {
+        if (poisonPotionCooldown > 0 || !(ded.level() instanceof ServerLevel serverLevel)) return false;
+        Vec3 look = player.getLookAngle();
+        Vec3 toDed = ded.position().subtract(player.position());
+        Vec3 flatLook = new Vec3(look.x, 0.0, look.z);
+        Vec3 flatToDed = new Vec3(toDed.x, 0.0, toDed.z);
+        if (flatLook.lengthSqr() < 0.001 || flatToDed.lengthSqr() < 0.001) return false;
+        double distanceSqr = flatToDed.lengthSqr();
+        if (distanceSqr < DedConfig.POISON_MIN_DISTANCE * DedConfig.POISON_MIN_DISTANCE
+                || distanceSqr > DedConfig.POISON_MAX_DISTANCE * DedConfig.POISON_MAX_DISTANCE
+                || flatLook.normalize().dot(flatToDed.normalize()) > DedConfig.POISON_BEHIND_DOT) return false;
+        if (ded.getRandom().nextInt(DedConfig.POISON_CHANCE_PER_TICK) != 0) return false;
+
+        ThrownPotion potion = new ThrownPotion(serverLevel, ded);
+        ItemStack stack = new ItemStack(Items.SPLASH_POTION);
+        stack.set(DataComponents.POTION_CONTENTS, new PotionContents(Potions.POISON));
+        potion.setItem(stack);
+        Vec3 aim = player.getEyePosition().add(player.getDeltaMovement().scale(4.0))
+                .subtract(potion.position());
+        potion.shoot(aim.x, aim.y + 0.08, aim.z, DedConfig.POISON_THROW_SPEED,
+                DedConfig.POISON_THROW_INACCURACY);
+        if (!serverLevel.addFreshEntity(potion)) return false;
+        poisonPotionCooldown = DedConfig.POISON_COOLDOWN_TICKS;
+        return true;
     }
 
     /** Возвращает ближайший блок, где освещённость превышает допустимый порог. */
