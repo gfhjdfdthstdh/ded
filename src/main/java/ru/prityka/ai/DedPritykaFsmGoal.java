@@ -472,7 +472,8 @@ public final class DedPritykaFsmGoal extends Goal {
         BlockState floor = ded.level().getBlockState(pos.below());
         if (!feet.isAir() || !head.isAir()
                 || !floor.isFaceSturdy(ded.level(), pos.below(), Direction.UP)) return false;
-        return ded.level().getMaxLocalRawBrightness(pos) <= DedConfig.MAX_SAFE_LIGHT_LEVEL;
+        // Учитываем свет от блоков, а не дневное небо: иначе днём Дед теряет все укрытия под деревьями.
+        return ded.level().getBrightness(LightLayer.BLOCK, pos) <= DedConfig.MAX_SAFE_LIGHT_LEVEL;
     }
 
     /** Путь устанавливаем напрямую, чтобы не пересоздавать его каждый тик. */
