@@ -60,6 +60,8 @@ public final class DedPritykaFsmGoal extends Goal {
     private int workbenchAmbushPhase;
     private int workbenchAmbushTicks;
     private BlockPos workbenchRetreatTarget;
+    private Vec3 lastGiantPosition;
+    private int giantNoProgressTicks;
 
     public DedPritykaFsmGoal(DedPritykaEntity ded) {
         this.ded = ded;
@@ -625,6 +627,8 @@ public final class DedPritykaFsmGoal extends Goal {
             return;
         }
         if (phase == 3) {
+            lastGiantPosition = null;
+            giantNoProgressTicks = 0;
             Vec3 away = ded.position().subtract(Vec3.atCenterOf(bed));
             away = new Vec3(away.x, 0.0, away.z);
             if (away.lengthSqr() < 0.001) away = new Vec3(1.0, 0.0, 0.0);
@@ -633,6 +637,13 @@ public final class DedPritykaFsmGoal extends Goal {
             return;
         }
         if (phase == 1) {
+            Vec3 current = ded.position();
+            if (lastGiantPosition != null && current.distanceToSqr(lastGiantPosition) < 0.04) {
+                giantNoProgressTicks++;
+            } else {
+                giantNoProgressTicks = 0;
+            }
+            lastGiantPosition = current;
             double distance = ded.distanceToSqr(bed.getX() + 0.5, bed.getY(), bed.getZ() + 0.5);
             if (distance > 25.0) {
                 if (giantStepSoundCooldown > 0) giantStepSoundCooldown--;
@@ -642,13 +653,57 @@ public final class DedPritykaFsmGoal extends Goal {
                     giantStepSoundCooldown = 9;
                 }
                 navigateTo(bed, DedConfig.FSM_MOVE_SPEED * 1.15);
-            }
-            else {
+
+                // Увеличенный хитбокс иногда зажимает Деда под потолком или в стене.
+                // Сначала пробуем подняться на ближайшее свободное место.
+                if (giantNoProgressTicks >= 30 && (ded.horizontalCollision || ded.isInWall())) {
+                    if (tryEscapeGiantBlockage()) {
+                        giantNoProgressTicks = 0;
+                        lastGiantPosition = ded.position();
+                    }
+                }
+                // Если путь всё равно заблокирован, не зависаем навсегда у дома:
+                // запускаем завершающую фазу, которая через 3 секунды разрушит постройку.
+                if (giantNoProgressTicks >= 100) {
+                    ded.getNavigation().stop();
+                    ded.setGiantPhase(2);
+                    giantNoProgressTicks = 0;
+                    lastGiantPosition = null;
+                }
+            } else {
                 ded.getNavigation().stop();
                 ded.setDeltaMovement(Vec3.ZERO);
                 ded.setGiantPhase(2);
+                giantNoProgressTicks = 0;
+                lastGiantPosition = null;
             }
         }
+    }
+
+    /** Ищет свободную позицию над/рядом с застрявшим гигантом и переносит его туда. */
+    private boolean tryEscapeGiantBlockage() {
+        Vec3 origin = ded.position();
+        for (int dy = 1; dy <= 8; dy++) {
+            for (int radius = 0; radius <= 2; radius++) {
+                for (int dx = -radius; dx <= radius; dx++) {
+                    for (int dz = -radius; dz <= radius; dz++) {
+                        if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue;
+                        Vec3 candidate = new Vec3(
+                                Math.floor(origin.x) + 0.5 + dx,
+                                Math.floor(origin.y) + dy,
+                                Math.floor(origin.z) + 0.5 + dz);
+                        AABB movedBox = ded.getBoundingBox().move(candidate.subtract(origin));
+                        if (ded.level().noCollision(ded, movedBox)) {
+                            ded.getNavigation().stop();
+                            ded.teleportTo(candidate.x, candidate.y, candidate.z);
+                            ded.setDeltaMovement(Vec3.ZERO);
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     /** Крадётся к дому, оставляет TNT у стены и немедленно уходит в укрытие. */

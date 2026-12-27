@@ -165,11 +165,26 @@ public final class DedSabotageManager {
         List<BedCandidate> candidates = BED_CANDIDATES.get(level);
         if (candidates == null) return;
 
+        // У кровати две половинки; обе позиции могут попасть в очередь одного клика.
+        // В течение этого прохода считаем пару одним событием установки.
+        Set<BlockPos> processedBeds = new HashSet<>();
         ListIterator<BedCandidate> iterator = candidates.listIterator();
         while (iterator.hasNext()) {
             BedCandidate candidate = iterator.next();
             BlockState state = level.getBlockState(candidate.pos());
             if (state.getBlock() instanceof BedBlock) {
+                BlockPos canonicalBed = candidate.pos();
+                for (Direction direction : Direction.Plane.HORIZONTAL) {
+                    BlockPos neighbor = candidate.pos().relative(direction);
+                    if (level.getBlockState(neighbor).getBlock() instanceof BedBlock
+                            && neighbor.compareTo(canonicalBed) < 0) {
+                        canonicalBed = neighbor;
+                    }
+                }
+                if (!processedBeds.add(canonicalBed)) {
+                    iterator.remove();
+                    continue;
+                }
                 AABB search = new AABB(candidate.pos()).inflate(DedConfig.BED_TRIGGER_RADIUS);
                 DedPritykaEntity nearestDed = null;
                 double nearestDistance = Double.MAX_VALUE;
