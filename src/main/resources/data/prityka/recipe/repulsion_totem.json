@@ -1,21 +1,11 @@
 {
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
-    {
-      "item": "prityka:cursed_log"
-    },
-    {
-      "item": "prityka:cursed_log"
-    },
-    {
-      "item": "prityka:cursed_log"
-    },
-    {
-      "item": "prityka:cursed_log"
-    },
-    {
-      "item": "minecraft:obsidian"
-    }
+    "prityka:cursed_log",
+    "prityka:cursed_log",
+    "prityka:cursed_log",
+    "prityka:cursed_log",
+    "minecraft:obsidian"
   ],
   "result": {
     "id": "prityka:repulsion_totem",
