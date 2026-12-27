@@ -31,6 +31,7 @@ public final class DedPritykaRenderer extends MobRenderer<DedPritykaEntity, DedP
         state.dedState = entity.getDedState();
         state.parachuteOpen = entity.isParachuteOpen();
         state.giantPhase = entity.getGiantPhase();
+        state.nightHunt = entity.isNightHunt();
     }
 
     @Override

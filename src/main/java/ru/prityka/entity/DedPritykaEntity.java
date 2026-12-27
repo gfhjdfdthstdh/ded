@@ -39,6 +39,8 @@ public final class DedPritykaEntity extends PathfinderMob {
     private int giantPhase;
     private int giantPhaseTicks;
     private Player workbenchAmbushTarget;
+    private static final EntityDataAccessor<Boolean> DATA_NIGHT_HUNT =
+            SynchedEntityData.defineId(DedPritykaEntity.class, EntityDataSerializers.BOOLEAN);
 
     public void beginWorkbenchAmbush(Player player) {
         if (player != null && player.isAlive() && !isGrowingGiant()) {
@@ -49,6 +51,7 @@ public final class DedPritykaEntity extends PathfinderMob {
     }
     public Player getWorkbenchAmbushTarget() { return workbenchAmbushTarget; }
     public void clearWorkbenchAmbush() { workbenchAmbushTarget = null; }
+    public boolean isNightHunt() { return this.entityData.get(DATA_NIGHT_HUNT); }
 
     public State getDedState() {
         int ordinal = this.entityData.get(DATA_DED_STATE);
@@ -78,6 +81,7 @@ public final class DedPritykaEntity extends PathfinderMob {
         super.defineSynchedData(builder);
         builder.define(DATA_DED_STATE, State.HIDING.ordinal());
         builder.define(DATA_PARACHUTE_OPEN, false);
+        builder.define(DATA_NIGHT_HUNT, false);
     }
     public net.minecraft.core.BlockPos getHidingTree() { return hidingTree; }
     public net.minecraft.core.BlockPos getHidingPosition() { return hidingPosition; }
@@ -91,6 +95,18 @@ public final class DedPritykaEntity extends PathfinderMob {
     public void tick() {
         super.tick();
         if (sabotageCooldown > 0) sabotageCooldown--;
+        if (!level().isClientSide()) {
+            long time = level().getDayTime() % 24000L;
+            boolean night = time >= 13000L && time < 23000L;
+            if (isNightHunt() != night) {
+                this.entityData.set(DATA_NIGHT_HUNT, night);
+                var scaleAttribute = getAttribute(Attributes.SCALE);
+                if (scaleAttribute != null) scaleAttribute.setBaseValue(night ? 1.15 : 1.0);
+                setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND,
+                        night ? new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOW)
+                                : net.minecraft.world.item.ItemStack.EMPTY);
+            }
+        }
         if (giantGrowthBed != null && !level().isClientSide()) {
             giantGrowthTicks++;
             giantPhaseTicks++;

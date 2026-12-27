@@ -9,4 +9,5 @@ public final class DedPritykaRenderState extends LivingEntityRenderState {
     public DedPritykaEntity.State dedState = DedPritykaEntity.State.HIDING;
     public boolean parachuteOpen;
     public int giantPhase;
+    public boolean nightHunt;
 }

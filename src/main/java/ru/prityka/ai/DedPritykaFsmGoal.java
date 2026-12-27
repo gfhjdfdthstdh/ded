@@ -54,6 +54,7 @@ public final class DedPritykaFsmGoal extends Goal {
     private int animalAttackCooldown;
     private Animal animalTarget;
     private int poisonPotionCooldown;
+    private int nightArrowCooldown;
     private int workbenchAmbushPhase;
     private int workbenchAmbushTicks;
     private BlockPos workbenchRetreatTarget;
@@ -94,6 +95,10 @@ public final class DedPritykaFsmGoal extends Goal {
     public void tick() {
         if (ded.getWorkbenchAmbushTarget() != null) {
             tickWorkbenchAmbush();
+            return;
+        }
+        if (ded.isNightHunt()) {
+            tickNightHunt();
             return;
         }
         if (!(ded.getTarget() instanceof Player player) || !player.isAlive()) {
@@ -329,6 +334,31 @@ public final class DedPritykaFsmGoal extends Goal {
         potion.shoot(aim.x, aim.y + 0.08, aim.z, DedConfig.POISON_THROW_SPEED,
                 DedConfig.POISON_THROW_INACCURACY);
         return serverLevel.addFreshEntity(potion);
+    }
+
+    /** Ночью Дед преследует замеченного игрока и обстреливает его стрелами. */
+    private void tickNightHunt() {
+        if (!(ded.level() instanceof ServerLevel serverLevel)) return;
+        Player player = ded.getTarget() instanceof Player found && found.isAlive() ? found : null;
+        if (player == null) { ded.getNavigation().stop(); return; }
+        ded.getLookControl().setLookAt(player, 50.0F, 50.0F);
+        Vec3 delta = player.getEyePosition().subtract(ded.getEyePosition());
+        double distance = delta.length();
+        if (distance > 3.5 && distance < DedConfig.FOLLOW_RANGE) ded.getNavigation().moveTo(player, 1.05);
+        else ded.getNavigation().stop();
+        if (nightArrowCooldown > 0) nightArrowCooldown--;
+        if (nightArrowCooldown <= 0 && distance <= DedConfig.FOLLOW_RANGE && ded.hasLineOfSight(player)) {
+            net.minecraft.world.entity.projectile.Arrow arrow =
+                    new net.minecraft.world.entity.projectile.Arrow(serverLevel, ded,
+                            new ItemStack(Items.ARROW), ItemStack.EMPTY);
+            Vec3 aim = player.getEyePosition().add(player.getDeltaMovement().scale(Math.min(1.5, distance * 0.08)))
+                    .subtract(arrow.position());
+            arrow.shoot(aim.x, aim.y + distance * 0.025, aim.z, 2.4F, 1.0F);
+            if (serverLevel.addFreshEntity(arrow)) {
+                ded.swing(InteractionHand.MAIN_HAND);
+                nightArrowCooldown = 35;
+            }
+        }
     }
 
     /** Дед мчится к игроку после установки верстака, бросает яд и отступает. */

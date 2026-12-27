@@ -154,7 +154,14 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
         this.head.zRot = Mth.sin(idle * 0.7F) * 0.025F;
 
         // При наскоке он резко подаётся вперёд и выбрасывает обе длинные руки.
-        if (state.dedState == ru.prityka.entity.DedPritykaEntity.State.ATTACK) {
+        if (state.nightHunt) {
+            this.leftArm.xRot = -1.15F;
+            this.rightArm.xRot = -1.15F;
+            this.leftArm.yRot = -0.18F;
+            this.rightArm.yRot = 0.18F;
+            this.rightArm.zRot = -0.12F;
+            this.leftArm.zRot = 0.12F;
+        } else if (state.dedState == ru.prityka.entity.DedPritykaEntity.State.ATTACK) {
             float lunge = Mth.sin(Mth.clamp(state.ageInTicks * 0.8F, 0.0F, Mth.PI));
             this.body.xRot = 0.38F - 0.28F * lunge;
             this.leftArm.xRot = -1.65F * lunge;
