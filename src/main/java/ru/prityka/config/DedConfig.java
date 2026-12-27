@@ -14,6 +14,13 @@ public final class DedConfig {
     public static final double FOLLOW_RANGE = 40.0;
     public static final double KNOCKBACK_RESISTANCE = 0.15;
     public static final double IDLE_LOOK_RANGE = 32.0;
+
+    // Гарантированное первое появление после входа игрока.
+    public static final int FIRST_SPAWN_DELAY_TICKS = 1200;
+    public static final int FIRST_SPAWN_MIN_DISTANCE = 18;
+    public static final int FIRST_SPAWN_MAX_DISTANCE = 26;
+    public static final int FIRST_SPAWN_SEARCH_ATTEMPTS = 32;
+    public static final int FIRST_SPAWN_DUPLICATE_RADIUS = 48;
     public static final double ENTITY_WIDTH = 0.85;
     public static final double ENTITY_HEIGHT = 2.2;
     public static final double ATTACK_DAMAGE_HEALTH_FRACTION = 0.50;
