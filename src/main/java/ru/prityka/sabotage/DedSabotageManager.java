@@ -16,6 +16,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.level.levelgen.Heightmap;
+import ru.prityka.entity.DedEntityTypes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -88,15 +91,31 @@ public final class DedSabotageManager {
             if (level.getBlockState(candidate.pos()).is(Blocks.CRAFTING_TABLE)
                     && candidate.player().isAlive()) {
                 AABB area = new AABB(candidate.pos()).inflate(32.0);
-                DedPritykaEntity nearest = null;
-                double best = Double.MAX_VALUE;
-                for (DedPritykaEntity ded : level.getEntitiesOfClass(DedPritykaEntity.class,
-                        area, entity -> entity.isAlive() && !entity.isGrowingGiant()
-                                && entity.getWorkbenchAmbushTarget() == null)) {
-                    double distance = ded.distanceToSqr(candidate.player());
-                    if (distance < best) { best = distance; nearest = ded; }
+                Player player = candidate.player();
+                boolean firstWorkbench = !player.getTags().contains("prityka_first_workbench_seen");
+                if (firstWorkbench) {
+                    // Первый верстак: создаём ровно одного Деда возле места установки.
+                    DedPritykaEntity spawned = spawnWorkbenchDed(level, candidate.pos(), player);
+                    if (spawned != null) {
+                        spawned.beginWorkbenchAmbush(player);
+                        player.addTag("prityka_first_workbench_seen");
+                    } else {
+                        // Не помечаем событие завершённым, если рядом не нашлось места для спавна.
+                        iterator.set(new WorkbenchCandidate(player, candidate.pos(), 1));
+                        continue;
+                    }
+                } else {
+                    // Все последующие верстаки: используем уже существующего Деда.
+                    DedPritykaEntity nearest = null;
+                    double best = Double.MAX_VALUE;
+                    for (DedPritykaEntity ded : level.getEntitiesOfClass(DedPritykaEntity.class,
+                            area, entity -> entity.isAlive() && !entity.isGrowingGiant()
+                                    && entity.getWorkbenchAmbushTarget() == null)) {
+                        double distance = ded.distanceToSqr(player);
+                        if (distance < best) { best = distance; nearest = ded; }
+                    }
+                    if (nearest != null) nearest.beginWorkbenchAmbush(player);
                 }
-                if (nearest != null) nearest.beginWorkbenchAmbush(candidate.player());
                 iterator.remove();
             } else if (candidate.expiresIn() <= 0 || !candidate.player().isAlive()) {
                 iterator.remove();
@@ -105,6 +124,35 @@ public final class DedSabotageManager {
             }
         }
         if (candidates.isEmpty()) WORKBENCH_CANDIDATES.remove(level);
+    }
+
+    /** Создаёт первого Деда на безопасной площадке рядом с первым верстаком игрока. */
+    private static DedPritykaEntity spawnWorkbenchDed(ServerLevel level, BlockPos workbench, Player player) {
+        for (int radius = 2; radius <= 4; radius++) {
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue;
+                    BlockPos surface = level.getHeightmapPos(
+                            Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                            workbench.offset(dx, 0, dz));
+                    if (!level.getBlockState(surface.below()).isSolid()) continue;
+                    if (!level.getBlockState(surface).getCollisionShape(level, surface).isEmpty()) continue;
+                    if (!level.getBlockState(surface.above()).getCollisionShape(level, surface.above()).isEmpty()) continue;
+                    if (!level.getFluidState(surface).isEmpty()
+                            || !level.getFluidState(surface.above()).isEmpty()) continue;
+
+                    DedPritykaEntity ded = DedEntityTypes.DED_PRITYKA.create(level, EntitySpawnReason.EVENT);
+                    if (ded == null) return null;
+                    ded.setPos(surface.getX() + 0.5, surface.getY(), surface.getZ() + 0.5);
+                    ded.setYRot(player.getYRot() + 180.0F);
+                    ded.setDedState(DedPritykaEntity.State.HIDING);
+                    if (level.noCollision(ded, ded.getBoundingBox()) && level.addFreshEntity(ded)) {
+                        return ded;
+                    }
+                }
+            }
+        }
+        return null;
     }
 
     /** Проверяем отложенные позиции и сообщаем ближайшим живым Дедам о новом доме. */
