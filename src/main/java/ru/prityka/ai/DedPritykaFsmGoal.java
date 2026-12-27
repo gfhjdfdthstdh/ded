@@ -14,6 +14,10 @@ import net.minecraft.world.level.pathfinder.Path;
 import ru.prityka.config.DedConfig;
 import ru.prityka.entity.DedPritykaEntity;
 import ru.prityka.sabotage.DedSabotageManager;
+import ru.prityka.item.PritykaItems;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.sounds.SoundSource;
+import ru.prityka.sound.PritykaSounds;
 
 /**
  * Главный контроллер поведения Деда.
@@ -76,6 +80,22 @@ public final class DedPritykaFsmGoal extends Goal {
                 && ded.getDedState() != DedPritykaEntity.State.FLEE) {
             ded.setDedState(DedPritykaEntity.State.SABOTAGE);
             stateTicks = 0;
+        }
+
+        // Тотем отталкивания не даёт Деду подойти ближе защитной дистанции.
+        if (isRepelledByTotem(player) && ded.distanceToSqr(player) < DedConfig.TOTEM_KEEP_DISTANCE * DedConfig.TOTEM_KEEP_DISTANCE
+                && ded.getDedState() != DedPritykaEntity.State.ATTACK) {
+            ded.setDedState(DedPritykaEntity.State.FLEE);
+            ded.getNavigation().stop();
+            Vec3 away = ded.position().subtract(player.position()).normalize();
+            ded.setDeltaMovement(away.x * DedConfig.FSM_MOVE_SPEED * 1.4, 0.12, away.z * DedConfig.FSM_MOVE_SPEED * 1.4);
+            return;
+        }
+
+        // Редкий шёпот возле дерева, за которым Дед притаился.
+        if (ded.getHidingTree() != null && ded.getHidingTree().distToCenterSqr(player.position()) <= 25.0
+                && ded.getRandom().nextInt(DedConfig.WHISPER_CHANCE_PER_TICK) == 0) {
+            ded.level().playSound(null, ded.blockPosition(), PritykaSounds.WHISPER, SoundSource.HOSTILE, 0.9F, 0.9F);
         }
 
         // При дистанции меньше десяти блоков Дед бросается даже если его заметили.
@@ -174,7 +194,13 @@ public final class DedPritykaFsmGoal extends Goal {
         }
     }
 
+    private boolean isRepelledByTotem(Player player) {
+        return player.getMainHandItem().is(PritykaItems.REPULSION_TOTEM)
+                || player.getOffhandItem().is(PritykaItems.REPULSION_TOTEM);
+    }
+
     private void beginAttack() {
+        ded.level().playSound(null, ded.blockPosition(), PritykaSounds.ATTACK, SoundSource.HOSTILE, 1.4F, 0.85F);
         ded.setDedState(DedPritykaEntity.State.ATTACK);
         stateTicks = 0;
         hitApplied = false;
