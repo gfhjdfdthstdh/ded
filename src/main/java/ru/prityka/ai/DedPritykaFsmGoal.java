@@ -394,9 +394,17 @@ public final class DedPritykaFsmGoal extends Goal {
         if (bed == null) return;
         ded.setDedState(DedPritykaEntity.State.SABOTAGE);
         int phase = ded.getGiantPhase();
-        if (phase == 0 || phase == 2 || phase == 3) {
+        if (phase == 0 || phase == 2) {
             ded.getNavigation().stop();
             ded.setDeltaMovement(0.0, ded.getDeltaMovement().y, 0.0);
+            return;
+        }
+        if (phase == 3) {
+            Vec3 away = ded.position().subtract(Vec3.atCenterOf(bed));
+            away = new Vec3(away.x, 0.0, away.z);
+            if (away.lengthSqr() < 0.001) away = new Vec3(1.0, 0.0, 0.0);
+            BlockPos retreat = BlockPos.containing(Vec3.atCenterOf(bed).add(away.normalize().scale(14.0)));
+            navigateTo(retreat, DedConfig.FSM_MOVE_SPEED);
             return;
         }
         if (phase == 1) {
