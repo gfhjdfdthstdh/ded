@@ -54,6 +54,9 @@ public final class DedPritykaFsmGoal extends Goal {
     private int animalAttackCooldown;
     private Animal animalTarget;
     private int poisonPotionCooldown;
+    private int workbenchAmbushPhase;
+    private int workbenchAmbushTicks;
+    private BlockPos workbenchRetreatTarget;
 
     public DedPritykaFsmGoal(DedPritykaEntity ded) {
         this.ded = ded;
@@ -89,6 +92,10 @@ public final class DedPritykaFsmGoal extends Goal {
 
     @Override
     public void tick() {
+        if (ded.getWorkbenchAmbushTarget() != null) {
+            tickWorkbenchAmbush();
+            return;
+        }
         if (!(ded.getTarget() instanceof Player player) || !player.isAlive()) {
             tickIdleBehavior();
             return;
@@ -249,12 +256,20 @@ public final class DedPritykaFsmGoal extends Goal {
             return;
         }
 
-        // Иногда оставляет коричневый гриб на подходящей поверхности.
+        // Чаще оставляет грибы. Если в точке стоит высокая трава/папоротник,
+        // Дед срывает только растение и ставит гриб на освободившееся место.
         if (mushroomCooldown <= 0 && ded.getRandom().nextInt(DedConfig.MUSHROOM_CHANCE_PER_TICK) == 0) {
             BlockPos mushroomPos = ded.blockPosition();
-            if (!ded.level().getBlockState(mushroomPos).isAir()) mushroomPos = mushroomPos.above();
+            BlockState atFeet = ded.level().getBlockState(mushroomPos);
+            boolean replaceablePlant = atFeet.is(net.minecraft.world.level.block.Blocks.SHORT_GRASS)
+                    || atFeet.is(net.minecraft.world.level.block.Blocks.TALL_GRASS)
+                    || atFeet.is(net.minecraft.world.level.block.Blocks.FERN)
+                    || atFeet.is(net.minecraft.world.level.block.Blocks.LARGE_FERN);
+            if (!atFeet.isAir() && !replaceablePlant) mushroomPos = mushroomPos.above();
+            if (replaceablePlant) ded.level().destroyBlock(mushroomPos, false, ded);
             var mushroom = net.minecraft.world.level.block.Blocks.BROWN_MUSHROOM.defaultBlockState();
-            if (ded.level().getBlockState(mushroomPos).isAir() && mushroom.canSurvive(ded.level(), mushroomPos)) {
+            if (ded.level().getBlockState(mushroomPos).isAir()
+                    && mushroom.canSurvive(ded.level(), mushroomPos)) {
                 ded.level().setBlock(mushroomPos, mushroom, 3);
             }
             mushroomCooldown = DedConfig.MUSHROOM_COOLDOWN_TICKS;
@@ -300,6 +315,12 @@ public final class DedPritykaFsmGoal extends Goal {
                 || flatLook.normalize().dot(flatToDed.normalize()) > DedConfig.POISON_BEHIND_DOT) return false;
         if (ded.getRandom().nextInt(DedConfig.POISON_CHANCE_PER_TICK) != 0) return false;
 
+        if (!throwPoisonPotionAt(player, serverLevel)) return false;
+        poisonPotionCooldown = DedConfig.POISON_COOLDOWN_TICKS;
+        return true;
+    }
+
+    private boolean throwPoisonPotionAt(Player player, ServerLevel serverLevel) {
         ItemStack stack = new ItemStack(Items.SPLASH_POTION);
         stack.set(DataComponents.POTION_CONTENTS, new PotionContents(Potions.POISON));
         ThrownSplashPotion potion = new ThrownSplashPotion(serverLevel, ded, stack);
@@ -307,9 +328,46 @@ public final class DedPritykaFsmGoal extends Goal {
                 .subtract(potion.position());
         potion.shoot(aim.x, aim.y + 0.08, aim.z, DedConfig.POISON_THROW_SPEED,
                 DedConfig.POISON_THROW_INACCURACY);
-        if (!serverLevel.addFreshEntity(potion)) return false;
-        poisonPotionCooldown = DedConfig.POISON_COOLDOWN_TICKS;
-        return true;
+        return serverLevel.addFreshEntity(potion);
+    }
+
+    /** Дед мчится к игроку после установки верстака, бросает яд и отступает. */
+    private void tickWorkbenchAmbush() {
+        if (!(ded.level() instanceof ServerLevel serverLevel)) return;
+        Player target = ded.getWorkbenchAmbushTarget();
+        if (target == null || !target.isAlive()) {
+            ded.clearWorkbenchAmbush();
+            ded.getNavigation().stop();
+            return;
+        }
+        workbenchAmbushTicks++;
+        ded.getLookControl().setLookAt(target, 40.0F, 40.0F);
+        if (workbenchAmbushPhase == 0) {
+            if (ded.distanceToSqr(target) > 7.0 * 7.0) {
+                ded.getNavigation().moveTo(target, 1.35);
+                return;
+            }
+            ded.getNavigation().stop();
+            throwPoisonPotionAt(target, serverLevel);
+            workbenchAmbushPhase = 1;
+            workbenchAmbushTicks = 0;
+            Vec3 away = ded.position().subtract(target.position());
+            away = new Vec3(away.x, 0.0, away.z);
+            if (away.lengthSqr() < 0.001) away = new Vec3(1.0, 0.0, 0.0);
+            away = away.normalize();
+            workbenchRetreatTarget = BlockPos.containing(ded.position().add(away.scale(9.0)));
+        } else {
+            if (workbenchRetreatTarget != null) {
+                navigateTo(workbenchRetreatTarget, DedConfig.FSM_MOVE_SPEED * 1.25);
+            }
+            if (workbenchAmbushTicks >= 80 || ded.distanceToSqr(target) >= 9.0 * 9.0) {
+                ded.clearWorkbenchAmbush();
+                ded.getNavigation().stop();
+                workbenchAmbushPhase = 0;
+                workbenchRetreatTarget = null;
+                stateTicks = 0;
+            }
+        }
     }
 
     /** Возвращает ближайший блок, где освещённость превышает допустимый порог. */

@@ -17,6 +17,7 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
@@ -37,9 +38,11 @@ public final class DedSabotageManager {
     private DedSabotageManager() {}
 
     private record BedCandidate(BlockPos pos, int expiresIn) {}
+    private record WorkbenchCandidate(Player player, BlockPos pos, int expiresIn) {}
     private record PendingExplosion(BlockPos pos, int fuse, int entityId) {}
 
     private static final Map<ServerLevel, List<BedCandidate>> BED_CANDIDATES = new WeakHashMap<>();
+    private static final Map<ServerLevel, List<WorkbenchCandidate>> WORKBENCH_CANDIDATES = new WeakHashMap<>();
     private static final Map<ServerLevel, List<PendingExplosion>> TNT_FUSES = new WeakHashMap<>();
     private static final Map<ServerLevel, Integer> BED_PLACEMENT_COUNTS = new WeakHashMap<>();
 
@@ -48,19 +51,20 @@ public final class DedSabotageManager {
             if (world.isClientSide() || player.isSpectator()) return InteractionResult.PASS;
 
             ItemStack held = player.getItemInHand(hand);
-            // Проверяем сам тип предмета: не полагаемся на тег предметов,
-            // который может отличаться между версиями/наборами данных.
-            if (!held.is(ItemTags.BEDS)) return InteractionResult.PASS;
-
             if (world instanceof ServerLevel level) {
-                List<BedCandidate> candidates = BED_CANDIDATES.computeIfAbsent(
-                        level, ignored -> new ArrayList<>());
-                // Ваниль ставит кровать либо в заменяемый кликнутый блок,
-                // либо на соседнюю грань. Проверяем обе позиции после установки.
                 BlockPos clicked = hit.getBlockPos().immutable();
                 BlockPos adjacent = clicked.relative(hit.getDirection()).immutable();
-                candidates.add(new BedCandidate(clicked, 10));
-                if (!adjacent.equals(clicked)) candidates.add(new BedCandidate(adjacent, 10));
+                if (held.is(Items.CRAFTING_TABLE)) {
+                    WORKBENCH_CANDIDATES.computeIfAbsent(level, ignored -> new ArrayList<>())
+                            .add(new WorkbenchCandidate(player, adjacent, 3));
+                }
+                // Проверяем сам тип предмета: не полагаемся на теги кроватей.
+                if (held.is(ItemTags.BEDS)) {
+                    List<BedCandidate> candidates = BED_CANDIDATES.computeIfAbsent(
+                            level, ignored -> new ArrayList<>());
+                    candidates.add(new BedCandidate(clicked, 10));
+                    if (!adjacent.equals(clicked)) candidates.add(new BedCandidate(adjacent, 10));
+                }
             }
             return InteractionResult.PASS;
         });
@@ -70,7 +74,37 @@ public final class DedSabotageManager {
 
     private static void tick(ServerLevel level) {
         processBedCandidates(level);
+        processWorkbenchCandidates(level);
         processTnt(level);
+    }
+
+    /** После установки верстака ближайший Дед получает цель для отравляющей вылазки. */
+    private static void processWorkbenchCandidates(ServerLevel level) {
+        List<WorkbenchCandidate> candidates = WORKBENCH_CANDIDATES.get(level);
+        if (candidates == null) return;
+        ListIterator<WorkbenchCandidate> iterator = candidates.listIterator();
+        while (iterator.hasNext()) {
+            WorkbenchCandidate candidate = iterator.next();
+            if (level.getBlockState(candidate.pos()).is(Blocks.CRAFTING_TABLE)
+                    && candidate.player().isAlive()) {
+                AABB area = new AABB(candidate.pos()).inflate(32.0);
+                DedPritykaEntity nearest = null;
+                double best = Double.MAX_VALUE;
+                for (DedPritykaEntity ded : level.getEntitiesOfClass(DedPritykaEntity.class,
+                        area, entity -> entity.isAlive() && !entity.isGrowingGiant()
+                                && entity.getWorkbenchAmbushTarget() == null)) {
+                    double distance = ded.distanceToSqr(candidate.player());
+                    if (distance < best) { best = distance; nearest = ded; }
+                }
+                if (nearest != null) nearest.beginWorkbenchAmbush(candidate.player());
+                iterator.remove();
+            } else if (candidate.expiresIn() <= 0 || !candidate.player().isAlive()) {
+                iterator.remove();
+            } else {
+                iterator.set(new WorkbenchCandidate(candidate.player(), candidate.pos(), candidate.expiresIn() - 1));
+            }
+        }
+        if (candidates.isEmpty()) WORKBENCH_CANDIDATES.remove(level);
     }
 
     /** Проверяем отложенные позиции и сообщаем ближайшим живым Дедам о новом доме. */

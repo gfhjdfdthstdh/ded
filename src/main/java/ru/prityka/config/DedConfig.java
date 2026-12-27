@@ -8,7 +8,7 @@ public final class DedConfig {
     private DedConfig() {}
 
     // Характеристики существа
-    public static final double MAX_HEALTH = 30.0;
+    public static final double MAX_HEALTH = 80.0;
     public static final double MOVEMENT_SPEED = 0.34;
     public static final double BASE_ATTACK_DAMAGE = 4.0;
     public static final double FOLLOW_RANGE = 40.0;
@@ -19,8 +19,8 @@ public final class DedConfig {
     public static final int IDLE_WANDER_RADIUS = 9;
     public static final int IDLE_WANDER_INTERVAL_TICKS = 100;
     public static final double IDLE_WANDER_SPEED = 0.42;
-    public static final int MUSHROOM_CHANCE_PER_TICK = 180;
-    public static final int MUSHROOM_COOLDOWN_TICKS = 900;
+    public static final int MUSHROOM_CHANCE_PER_TICK = 60;
+    public static final int MUSHROOM_COOLDOWN_TICKS = 300;
     public static final int ANIMAL_RESCAN_TICKS = 30;
     public static final double ANIMAL_SEARCH_RADIUS = 18.0;
     public static final double ANIMAL_HUNT_SPEED = 0.95;

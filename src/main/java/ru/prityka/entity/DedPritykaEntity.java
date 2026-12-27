@@ -38,6 +38,17 @@ public final class DedPritykaEntity extends PathfinderMob {
     private boolean giantSmashDone;
     private int giantPhase;
     private int giantPhaseTicks;
+    private Player workbenchAmbushTarget;
+
+    public void beginWorkbenchAmbush(Player player) {
+        if (player != null && player.isAlive() && !isGrowingGiant()) {
+            workbenchAmbushTarget = player;
+            setDedState(State.ATTACK);
+            getNavigation().stop();
+        }
+    }
+    public Player getWorkbenchAmbushTarget() { return workbenchAmbushTarget; }
+    public void clearWorkbenchAmbush() { workbenchAmbushTarget = null; }
 
     public State getDedState() {
         int ordinal = this.entityData.get(DATA_DED_STATE);
