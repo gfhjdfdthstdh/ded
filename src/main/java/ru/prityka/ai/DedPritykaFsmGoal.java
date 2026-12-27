@@ -292,7 +292,8 @@ public final class DedPritykaFsmGoal extends Goal {
                 || navigation.getPath().getTarget() == null
                 || !navigation.getPath().getTarget().equals(pos)) {
             Path path = navigation.createPath(pos, 0);
-            if (path != null) navigation.setPath(path, speed);
+            // В API Minecraft 26.3 прямой setPath заменён на moveTo(Path, speed).
+            if (path != null) navigation.moveTo(path, speed);
         }
     }
 
