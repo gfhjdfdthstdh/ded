@@ -36,6 +36,8 @@ public final class DedPritykaEntity extends PathfinderMob {
     private net.minecraft.core.BlockPos giantGrowthBed;
     private int giantGrowthTicks;
     private boolean giantSmashDone;
+    private int giantPhase;
+    private int giantPhaseTicks;
 
     public State getDedState() {
         int ordinal = this.entityData.get(DATA_DED_STATE);
@@ -50,8 +52,13 @@ public final class DedPritykaEntity extends PathfinderMob {
     public boolean isParachuteOpen() { return this.entityData.get(DATA_PARACHUTE_OPEN); }
     public void setParachuteOpen(boolean open) { this.entityData.set(DATA_PARACHUTE_OPEN, open); }
     public boolean isGrowingGiant() { return giantGrowthBed != null; }
+    public int getGiantPhase() { return giantPhase; }
+    public int getGiantPhaseTicks() { return giantPhaseTicks; }
+    public net.minecraft.core.BlockPos getGiantGrowthBed() { return giantGrowthBed; }
+    public void setGiantPhase(int phase) { giantPhase = phase; giantPhaseTicks = 0; }
     public void beginGiantGrowth(net.minecraft.core.BlockPos bed) {
         giantGrowthBed = bed.immutable(); giantGrowthTicks = 0; giantSmashDone = false;
+        giantPhase = 0; giantPhaseTicks = 0;
         setParachuteOpen(false); setDedState(State.SABOTAGE); getNavigation().stop();
     }
 
@@ -75,14 +82,25 @@ public final class DedPritykaEntity extends PathfinderMob {
         if (sabotageCooldown > 0) sabotageCooldown--;
         if (giantGrowthBed != null && !level().isClientSide()) {
             giantGrowthTicks++;
-            double progress = Math.min(1.0, giantGrowthTicks / 240.0);
+            giantPhaseTicks++;
             var scale = getAttribute(Attributes.SCALE);
-            if (scale != null) scale.setBaseValue(1.0 + 4.0 * progress);
-            getNavigation().stop();
-            setDeltaMovement(0.0, getDeltaMovement().y, 0.0);
-            if (giantGrowthTicks >= 240 && !giantSmashDone) {
+            if (giantPhase == 0) {
+                double progress = Math.min(1.0, giantGrowthTicks / 240.0);
+                if (scale != null) scale.setBaseValue(1.0 + 3.5 * progress);
+                if (giantGrowthTicks >= 240) setGiantPhase(1);
+            } else if (giantPhase == 2 && giantPhaseTicks >= 60 && !giantSmashDone) {
                 giantSmashDone = true;
                 ru.prityka.sabotage.DedSabotageManager.smashHouse(this, giantGrowthBed);
+                setGiantPhase(3);
+            } else if (giantPhase == 3) {
+                double progress = Math.min(1.0, giantPhaseTicks / 180.0);
+                if (scale != null) scale.setBaseValue(4.5 - 3.5 * progress);
+                if (giantPhaseTicks >= 180) {
+                    if (scale != null) scale.setBaseValue(1.0);
+                    giantGrowthBed = null; giantGrowthTicks = 0; giantSmashDone = false;
+                    giantPhase = 0; giantPhaseTicks = 0;
+                    setDedState(State.HIDING);
+                }
             }
         }
     }

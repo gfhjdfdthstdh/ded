@@ -80,8 +80,18 @@ public final class DedPritykaFsmGoal extends Goal {
 
         stateTicks++;
         if (ded.isGrowingGiant()) {
-            ded.getNavigation().stop();
-            ded.setDedState(DedPritykaEntity.State.SABOTAGE);
+            if (ded.distanceToSqr(player) <= DedConfig.ATTACK_DISTANCE * DedConfig.ATTACK_DISTANCE
+                    && ded.getDedState() != DedPritykaEntity.State.ATTACK
+                    && ded.getDedState() != DedPritykaEntity.State.FLEE) beginAttack();
+            if (ded.getDedState() == DedPritykaEntity.State.ATTACK) {
+                tickAttack(player);
+                return;
+            }
+            if (ded.getDedState() == DedPritykaEntity.State.FLEE) {
+                tickFlee(player);
+                return;
+            }
+            tickGiantRampage();
             return;
         }
 
@@ -375,6 +385,28 @@ public final class DedPritykaFsmGoal extends Goal {
             ded.setDedState(DedPritykaEntity.State.FLEE);
             stateTicks = 0;
             findAndSetHidingSpot(player, 2.0, DedConfig.HIDE_SEARCH_RADIUS);
+        }
+    }
+
+    /** Гигант подходит к дому, останавливается для взмаха руками, затем отходит. */
+    private void tickGiantRampage() {
+        BlockPos bed = ded.getGiantGrowthBed();
+        if (bed == null) return;
+        ded.setDedState(DedPritykaEntity.State.SABOTAGE);
+        int phase = ded.getGiantPhase();
+        if (phase == 0 || phase == 2 || phase == 3) {
+            ded.getNavigation().stop();
+            ded.setDeltaMovement(0.0, ded.getDeltaMovement().y, 0.0);
+            return;
+        }
+        if (phase == 1) {
+            double distance = ded.distanceToSqr(bed.getX() + 0.5, bed.getY(), bed.getZ() + 0.5);
+            if (distance > 25.0) navigateTo(bed, DedConfig.FSM_MOVE_SPEED * 1.15);
+            else {
+                ded.getNavigation().stop();
+                ded.setDeltaMovement(Vec3.ZERO);
+                ded.setGiantPhase(2);
+            }
         }
     }
 

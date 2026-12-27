@@ -160,6 +160,13 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
             this.leftArm.xRot = -1.65F * lunge;
             this.rightArm.xRot = -1.65F * lunge;
             this.head.xRot -= 0.18F * lunge;
+        } else if (state.giantPhase == 2) {
+            float wave = Mth.sin(state.ageInTicks * 0.42F);
+            this.body.xRot = 0.12F;
+            this.leftArm.xRot = -2.35F + wave * 0.42F;
+            this.rightArm.xRot = -2.35F - wave * 0.42F;
+            this.leftArm.zRot = -0.22F;
+            this.rightArm.zRot = 0.22F;
         } else if (state.dedState == ru.prityka.entity.DedPritykaEntity.State.PEERING
                 || state.dedState == ru.prityka.entity.DedPritykaEntity.State.HIDING) {
             // В укрытии голова чуть наклонена: Дед осторожно выглядывает из-за ствола.
