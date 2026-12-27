@@ -16,7 +16,7 @@ public abstract class TitleScreenMixin {
     @Inject(method = "extractPanorama", at = @At("HEAD"), cancellable = true)
     private void prityka$renderCustomTitleBackground(GuiGraphicsExtractor graphics, float partialTick, CallbackInfo ci) {
         if ((Object) this instanceof TitleScreen titleScreen) {
-            Identifier texture = PritykaMod.id("textures/gui/title_background.jpg");
+            Identifier texture = PritykaMod.id("textures/gui/title_background.png");
             graphics.blit(texture, 0, 0, titleScreen.width, titleScreen.height,
                     0.0F, 1.0F, 0.0F, 1.0F);
             ci.cancel();
