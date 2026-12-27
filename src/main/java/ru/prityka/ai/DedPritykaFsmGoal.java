@@ -300,9 +300,9 @@ public final class DedPritykaFsmGoal extends Goal {
                 || flatLook.normalize().dot(flatToDed.normalize()) > DedConfig.POISON_BEHIND_DOT) return false;
         if (ded.getRandom().nextInt(DedConfig.POISON_CHANCE_PER_TICK) != 0) return false;
 
-        ThrownSplashPotion potion = new ThrownSplashPotion(serverLevel, ded, stack);
         ItemStack stack = new ItemStack(Items.SPLASH_POTION);
         stack.set(DataComponents.POTION_CONTENTS, new PotionContents(Potions.POISON));
+        ThrownSplashPotion potion = new ThrownSplashPotion(serverLevel, ded, stack);
         Vec3 aim = player.getEyePosition().add(player.getDeltaMovement().scale(4.0))
                 .subtract(potion.position());
         potion.shoot(aim.x, aim.y + 0.08, aim.z, DedConfig.POISON_THROW_SPEED,
