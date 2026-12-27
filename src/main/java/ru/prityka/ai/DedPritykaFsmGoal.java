@@ -68,6 +68,21 @@ public final class DedPritykaFsmGoal extends Goal {
         }
 
         stateTicks++;
+
+        // Дед боится ярких источников: ищем ближайший участок света в радиусе трёх блоков.
+        BlockPos brightSpot = findNearbyBrightSpot();
+        if (brightSpot != null) {
+            ded.setDedState(DedPritykaEntity.State.FLEE);
+            ded.getNavigation().stop();
+            Vec3 awayFromLight = ded.position().subtract(Vec3.atCenterOf(brightSpot));
+            awayFromLight = new Vec3(awayFromLight.x, 0.0, awayFromLight.z);
+            if (awayFromLight.lengthSqr() < 0.001) awayFromLight = new Vec3(1.0, 0.0, 0.0);
+            awayFromLight = awayFromLight.normalize();
+            ded.setDeltaMovement(awayFromLight.x * DedConfig.FSM_MOVE_SPEED * 1.35,
+                    0.08, awayFromLight.z * DedConfig.FSM_MOVE_SPEED * 1.35);
+            return;
+        }
+
         if (isPlayerLookingAtDed(player)) {
             lookAwayTicks = 0;
         } else {
@@ -132,6 +147,29 @@ public final class DedPritykaFsmGoal extends Goal {
             case FLEE -> tickFlee(player);
             case SABOTAGE -> tickSabotage(player);
         }
+    }
+
+    /** Возвращает ближайший блок, где освещённость превышает допустимый порог. */
+    private BlockPos findNearbyBrightSpot() {
+        BlockPos origin = ded.blockPosition();
+        BlockPos nearest = null;
+        double nearestDistance = Double.MAX_VALUE;
+        int radius = (int) Math.ceil(DedConfig.LIGHT_AVOID_RADIUS);
+        for (int x = -radius; x <= radius; x++) {
+            for (int y = -radius; y <= radius; y++) {
+                for (int z = -radius; z <= radius; z++) {
+                    if (x * x + y * y + z * z > radius * radius) continue;
+                    BlockPos pos = origin.offset(x, y, z);
+                    if (ded.level().getMaxLocalRawBrightness(pos) <= DedConfig.MAX_SAFE_LIGHT_LEVEL) continue;
+                    double distance = origin.distSqr(pos);
+                    if (distance < nearestDistance) {
+                        nearestDistance = distance;
+                        nearest = pos.immutable();
+                    }
+                }
+            }
+        }
+        return nearest;
     }
 
     /** Проверяем направление взгляда геометрически, даже если ствол закрывает модель. */
