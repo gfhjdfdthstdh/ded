@@ -5,5 +5,7 @@
   "subtitles.prityka.ded_prityka_ambient": "Ded Prityka breathes heavily",
   "subtitles.prityka.ded_prityka_attack": "Ded Prityka attacks",
   "subtitles.prityka.ded_prityka_after_explosion": "Ded Prityka growls after an explosion",
-  "subtitles.prityka.ded_prityka_whisper": "Ded Prityka whispers"
+  "subtitles.prityka.ded_prityka_whisper": "Ded Prityka whispers",
+  "commands.prityka.spawn.success": "Ded Prityka appeared nearby...",
+  "commands.prityka.spawn.failed": "Could not find a free spot nearby."
 }

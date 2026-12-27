@@ -4,6 +4,7 @@ import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import ru.prityka.command.DedCommands;
 import ru.prityka.entity.DedEntityTypes;
 import ru.prityka.entity.DedSpawnRegistration;
 import ru.prityka.entity.DedJoinSpawnManager;
@@ -29,6 +30,7 @@ public final class PritykaMod implements ModInitializer {
         DedEntityTypes.initialize();
         DedSpawnRegistration.initialize();
         DedJoinSpawnManager.initialize();
+        DedCommands.initialize();
         PritykaItems.initialize();
         PritykaSounds.initialize();
         // Подписываемся на установку кроватей и серверный таймер TNT.

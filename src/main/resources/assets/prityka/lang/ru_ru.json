@@ -5,5 +5,7 @@
   "subtitles.prityka.ded_prityka_ambient": "Дед Притыка тяжело дышит",
   "subtitles.prityka.ded_prityka_attack": "Дед Притыка нападает",
   "subtitles.prityka.ded_prityka_after_explosion": "Дед Притыка рычит после взрыва",
-  "subtitles.prityka.ded_prityka_whisper": "Дед Притыка шепчет"
+  "subtitles.prityka.ded_prityka_whisper": "Дед Притыка шепчет",
+  "commands.prityka.spawn.success": "Дед Притыка появился неподалёку...",
+  "commands.prityka.spawn.failed": "Не удалось найти свободное место рядом."
 }
