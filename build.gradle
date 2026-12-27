@@ -37,82 +37,21 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
-// Generate a valid PNG at build time. Minecraft's native texture loader does not support JPEG.
+// Convert the selected original title artwork to PNG during the build.
+def titleSource = file('src/main/resources/assets/prityka/textures/gui/title_background_source.jpg')
 def titleTexture = layout.buildDirectory.file('generated/pritykaResources/assets/prityka/textures/gui/title_background.png')
 sourceSets.main.resources.srcDir(layout.buildDirectory.dir('generated/pritykaResources'))
 
 tasks.register('generateTitleBackground') {
+    inputs.file(titleSource)
     outputs.file(titleTexture)
     doLast {
-        def file = titleTexture.get().asFile
-        file.parentFile.mkdirs()
-        int w = 960, h = 540
-        def image = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB)
-        def g = image.createGraphics()
-        g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_OFF)
-        g.setColor(new java.awt.Color(8, 8, 16)); g.fillRect(0, 0, w, h)
-        g.setPaint(new java.awt.GradientPaint(0, 0, new java.awt.Color(18, 12, 24), 0, h, new java.awt.Color(3, 5, 8)))
-        g.fillRect(0, 0, w, h)
-
-        // Blocky clouds and moon
-        g.setColor(new java.awt.Color(30, 29, 43, 150))
-        [[40,55,180,28],[120,35,110,22],[650,80,220,30],[760,48,140,24],[520,120,130,20]].each { a -> g.fillRect(a[0],a[1],a[2],a[3]) }
-        g.setColor(new java.awt.Color(150, 155, 170, 35)); g.fillRect(690,38,92,92)
-        g.setColor(new java.awt.Color(195, 199, 205)); g.fillRect(704,20,88,88)
-        g.setColor(new java.awt.Color(220, 222, 224)); g.fillRect(716,32,64,64)
-        g.setColor(new java.awt.Color(145, 151, 164)); g.fillRect(704,32,16,16); g.fillRect(752,64,24,24); g.fillRect(728,80,16,16)
-
-        // Distant forest
-        g.setColor(new java.awt.Color(5, 13, 12))
-        for (int x=0; x<w; x+=46) {
-            int ht=65+(x*17%75)
-            g.fillRect(x,h-150-ht,30,ht+150)
-            g.fillRect(x-18,h-175-ht,65,35)
-        }
-
-        // Giant Ded Prityka looming over the house
-        g.setColor(new java.awt.Color(5, 5, 8))
-        g.fillRect(420,285,300,255)
-        g.fillRect(365,315,105,190); g.fillRect(675,315,110,190)
-        g.setColor(new java.awt.Color(26,22,22))
-        g.fillRect(455,105,205,205)
-        g.fillRect(440,135,230,150)
-        g.setColor(new java.awt.Color(54,43,39))
-        g.fillRect(475,120,165,155)
-        g.setColor(new java.awt.Color(15,12,13))
-        g.fillRect(490,180,42,38); g.fillRect(585,180,42,38)
-        g.setColor(new java.awt.Color(170,165,150))
-        g.fillRect(506,194,10,10); g.fillRect(600,194,10,10)
-        g.setColor(new java.awt.Color(20,15,15)); g.fillRect(545,218,35,48)
-        g.setColor(new java.awt.Color(34,28,26))
-        g.fillRect(520,265,90,90); g.fillRect(505,300,120,65)
-        g.setColor(new java.awt.Color(9,8,10)); g.fillRect(475,355,190,185)
-
-        // Arms and hands
-        g.setColor(new java.awt.Color(37,29,27))
-        g.fillRect(370,320,75,135); g.fillRect(685,320,75,135)
-        g.setColor(new java.awt.Color(48,36,32))
-        g.fillRect(355,430,75,70); g.fillRect(705,430,75,70)
-
-        // Wooden cabin at lower right
-        g.setColor(new java.awt.Color(48,29,18)); g.fillRect(700,390,260,150)
-        g.setColor(new java.awt.Color(92,54,30)); g.fillRect(720,405,240,135)
-        g.setColor(new java.awt.Color(34,22,16))
-        g.fillRect(690,390,270,18); g.fillRect(715,370,245,18); g.fillRect(745,350,215,18)
-        g.setColor(new java.awt.Color(125,75,40))
-        for (int y=420; y<540; y+=22) g.fillRect(720,y,240,5)
-        g.setColor(new java.awt.Color(18,18,20)); g.fillRect(780,450,42,55)
-        g.setColor(new java.awt.Color(255,155,48)); g.fillRect(840,450,12,28)
-        g.setColor(new java.awt.Color(255,205,90)); g.fillRect(843,445,6,9)
-
-        // Foreground grass and dark vignette
-        g.setColor(new java.awt.Color(5,12,8)); g.fillRect(0,500,w,40)
-        for (int x=0; x<w; x+=13) {
-            g.setColor(new java.awt.Color(12,25+(x%3)*3,14))
-            g.fillRect(x,485+(x*7%25),5,25)
-        }
-        g.dispose()
-        javax.imageio.ImageIO.write(image, 'png', file)
+        if (!titleSource.isFile()) throw new GradleException("Missing original title artwork: ${titleSource}")
+        def image = javax.imageio.ImageIO.read(titleSource)
+        if (image == null) throw new GradleException("Cannot decode original title artwork")
+        def output = titleTexture.get().asFile
+        output.parentFile.mkdirs()
+        if (!javax.imageio.ImageIO.write(image, 'png', output)) throw new GradleException("PNG writer unavailable")
     }
 }
 
