@@ -54,6 +54,10 @@ public final class DedConfig {
     public static final double TNT_EXPLOSION_POWER = 4.0;
     public static final int SABOTAGE_COOLDOWN_AFTER_BED_TICKS = 200;
     public static final int SABOTAGE_FLEE_TICKS = 80;
+    public static final int WHISPER_CHANCE_PER_TICK = 900;
+    public static final double WHISPER_DISTANCE = 5.0;
+    public static final float AMBIENT_VOLUME = 0.8F;
+    public static final float ATTACK_SOUND_VOLUME = 1.4F;
 
     // Урон и перемещение после взрыва
     public static final double EXPLOSION_DAMAGE_HEALTH_FRACTION = 0.50;
