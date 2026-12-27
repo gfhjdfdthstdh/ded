@@ -88,7 +88,10 @@ public final class DedPritykaFsmGoal extends Goal {
             return;
         }
 
-        if (isPlayerLookingAtDed(player)) {
+        // Один и тот же результат проверки взгляда используем во всём тике:
+        // это исключает двойной raycast и расхождение условий в пределах кадра.
+        boolean playerLookingAtDed = isPlayerLookingAtDed(player);
+        if (playerLookingAtDed) {
             lookAwayTicks = 0;
         } else {
             lookAwayTicks++;
@@ -126,7 +129,7 @@ public final class DedPritykaFsmGoal extends Goal {
         }
 
         // Если Дед замечен издали — замирает полностью, навигация и инерция гасятся.
-        if (isPlayerLookingAtDed(player)
+        if (playerLookingAtDed
                 && ded.distanceToSqr(player) > DedConfig.ATTACK_DISTANCE * DedConfig.ATTACK_DISTANCE
                 && ded.getDedState() != DedPritykaEntity.State.ATTACK
                 && ded.getDedState() != DedPritykaEntity.State.FLEE) {
