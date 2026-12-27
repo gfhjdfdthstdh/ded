@@ -123,3 +123,8 @@ processResources {
         expand 'version': project.version
     }
 }
+
+// Ensure generated title texture exists before the sources archive inspects resources.
+tasks.named('sourcesJar') {
+    dependsOn tasks.named('generateTitleBackground')
+}
