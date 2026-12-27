@@ -349,13 +349,13 @@ public final class DedPritykaFsmGoal extends Goal {
         if (nightArrowCooldown > 0) nightArrowCooldown--;
         if (nightArrowCooldown <= 0 && distance <= DedConfig.FOLLOW_RANGE && ded.hasLineOfSight(player)) {
             net.minecraft.world.entity.projectile.arrow.Arrow arrow =
-                    new net.minecraft.world.entity.projectile.Arrow(serverLevel, ded,
+                    new net.minecraft.world.entity.projectile.arrow.Arrow(serverLevel, ded,
                             new ItemStack(Items.ARROW), ItemStack.EMPTY);
             Vec3 aim = player.getEyePosition().add(player.getDeltaMovement().scale(Math.min(1.5, distance * 0.08)))
                     .subtract(arrow.position());
             arrow.shoot(aim.x, aim.y + distance * 0.025, aim.z, 2.4F, 1.0F);
             if (serverLevel.addFreshEntity(arrow)) {
-                ded.swing(InteractionHand.MAIN_HAND, net.minecraft.world.entity.SlotAccess.EMPTY);
+                
                 nightArrowCooldown = 35;
             }
         }
