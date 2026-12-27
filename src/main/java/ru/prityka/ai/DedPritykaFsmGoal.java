@@ -180,9 +180,14 @@ public final class DedPritykaFsmGoal extends Goal {
     }
 
     private void tickHiding(Player player) {
-        if (ded.getHidingPosition() == null || ++rescanTicks >= DedConfig.FSM_RESCAN_TICKS) {
+        // Поиск стволов дорогой: повторяем его по таймеру, даже если укрытие пока не найдено.
+        rescanTicks++;
+        if (rescanTicks >= DedConfig.FSM_RESCAN_TICKS) {
             rescanTicks = 0;
-            findAndSetHidingSpot(player, DedConfig.PEEK_MIN_DISTANCE, DedConfig.PEEK_MAX_DISTANCE);
+            if (ded.getHidingPosition() == null
+                    || !isSafeStandingSpot(ded.getHidingPosition())) {
+                findAndSetHidingSpot(player, DedConfig.PEEK_MIN_DISTANCE, DedConfig.PEEK_MAX_DISTANCE);
+            }
         }
 
         BlockPos hide = ded.getHidingPosition();
@@ -214,9 +219,15 @@ public final class DedPritykaFsmGoal extends Goal {
 
     /** Ищет следующий ствол на краю радиуса наблюдения и перебегает к нему. */
     private void tickStalking(Player player) {
-        if (stateTicks == 1 || ded.getHidingPosition() == null
-                || ded.blockPosition().distSqr(ded.getHidingPosition()) <= 3.0) {
-            findAndSetHidingSpot(player, DedConfig.PEEK_MIN_DISTANCE, DedConfig.PEEK_MAX_DISTANCE);
+        if (stateTicks == 1) {
+            rescanTicks = DedConfig.FSM_RESCAN_TICKS;
+        }
+        if (ded.getHidingPosition() == null || ded.blockPosition().distSqr(ded.getHidingPosition()) <= 3.0) {
+            rescanTicks++;
+            if (rescanTicks >= DedConfig.FSM_RESCAN_TICKS) {
+                rescanTicks = 0;
+                findAndSetHidingSpot(player, DedConfig.PEEK_MIN_DISTANCE, DedConfig.PEEK_MAX_DISTANCE);
+            }
         }
 
         BlockPos hide = ded.getHidingPosition();
