@@ -55,7 +55,7 @@ public final class DedSabotageManager {
             return InteractionResult.PASS;
         });
 
-        ServerTickEvents.END_WORLD_TICK.register(DedSabotageManager::tick);
+        ServerTickEvents.END_LEVEL_TICK.register(DedSabotageManager::tick);
     }
 
     private static void tick(ServerLevel level) {
@@ -196,14 +196,14 @@ public final class DedSabotageManager {
             }
 
             float damage = (float) (player.getMaxHealth() * DedConfig.EXPLOSION_DAMAGE_HEALTH_FRACTION);
-            player.hurtServer(level, level.damageSources().explosion(ded), damage);
+            player.hurtServer(level, ded != null ? ded.damageSources().mobAttack(ded) : level.damageSources().generic(), damage);
 
             Vec3 away = player.position().subtract(Vec3.atCenterOf(blast));
             if (away.lengthSqr() < 0.001) away = new Vec3(1.0, 0.0, 0.0);
             away = away.normalize();
 
             double distance = DedConfig.TELEPORT_MIN_DISTANCE
-                    + level.random.nextDouble() * (DedConfig.TELEPORT_MAX_DISTANCE - DedConfig.TELEPORT_MIN_DISTANCE);
+                    + player.getRandom().nextDouble() * (DedConfig.TELEPORT_MAX_DISTANCE - DedConfig.TELEPORT_MIN_DISTANCE);
             Vec3 destination = player.position().add(away.scale(distance));
             // Проверяем несколько точек, чтобы не телепортировать внутрь стены или потолка.
             for (int attempt = 0; attempt < 8; attempt++) {
