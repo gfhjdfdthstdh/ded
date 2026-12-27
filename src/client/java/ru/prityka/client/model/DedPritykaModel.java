@@ -1,0 +1,113 @@
+package ru.prityka.client.model;
+
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.util.Mth;
+import ru.prityka.client.state.DedPritykaRenderState;
+
+/**
+ * Кодовая геометрия Деда Притыки.
+ * Части сделаны отдельными, чтобы в следующем этапе анимировать руки, пальцы и голову.
+ */
+public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
+    private final ModelPart head;
+    private final ModelPart body;
+    private final ModelPart leftArm;
+    private final ModelPart rightArm;
+    private final ModelPart leftLeg;
+    private final ModelPart rightLeg;
+
+    public DedPritykaModel(ModelPart root) {
+        super(root);
+        this.head = root.getChild("head");
+        this.body = root.getChild("body");
+        this.leftArm = root.getChild("left_arm");
+        this.rightArm = root.getChild("right_arm");
+        this.leftLeg = root.getChild("left_leg");
+        this.rightLeg = root.getChild("right_leg");
+    }
+
+    /** Создаём меш прямо в Java — Blockbench-файлы не используются. */
+    public static LayerDefinition createBodyLayer() {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition root = mesh.getRoot();
+
+        // Сутулое туловище наклонено вперёд, как на предоставленном референсе.
+        PartDefinition body = root.addOrReplaceChild(
+                "body",
+                CubeListBuilder.create()
+                        .texOffs(0, 0).addBox(-4.0F, -6.0F, -2.5F, 8.0F, 12.0F, 5.0F)
+                        // Рваные нижние лоскуты телогрейки.
+                        .texOffs(0, 28).addBox(-4.5F, 3.0F, -2.8F, 9.0F, 4.0F, 5.5F),
+                PartPose.offsetAndRotation(0.0F, 8.0F, 1.5F, 0.38F, 0.0F, 0.0F)
+        );
+
+        PartDefinition head = root.addOrReplaceChild(
+                "head",
+                CubeListBuilder.create()
+                        // Большая квадратная голова с тяжёлым лбом.
+                        .texOffs(0, 38).addBox(-4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F)
+                        // Седая клочковатая борода выступает вперёд и вниз.
+                        .texOffs(0, 54).addBox(-3.0F, -1.0F, -4.5F, 6.0F, 6.0F, 5.0F),
+                PartPose.offset(0.0F, 1.0F, -2.0F)
+        );
+
+        // Длинные рукава и кисти свисают почти до колен.
+        root.addOrReplaceChild(
+                "left_arm",
+                CubeListBuilder.create()
+                        .texOffs(0, 0).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 13.0F, 3.0F)
+                        .texOffs(0, 16).addBox(-2.0F, 11.0F, -2.0F, 4.0F, 4.0F, 4.0F),
+                PartPose.offset(-5.0F, 5.0F, 0.0F)
+        );
+        root.addOrReplaceChild(
+                "right_arm",
+                CubeListBuilder.create()
+                        .texOffs(0, 0).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 13.0F, 3.0F)
+                        .texOffs(0, 16).addBox(-2.0F, 11.0F, -2.0F, 4.0F, 4.0F, 4.0F),
+                PartPose.offset(5.0F, 5.0F, 0.0F)
+        );
+
+        // Неровные тонкие ноги и тяжёлые резиновые сапоги.
+        root.addOrReplaceChild(
+                "left_leg",
+                CubeListBuilder.create()
+                        .texOffs(0, 0).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 8.0F, 3.0F)
+                        .texOffs(0, 20).addBox(-2.0F, 6.0F, -3.0F, 4.0F, 5.0F, 5.0F),
+                PartPose.offset(-2.2F, 15.0F, 0.0F)
+        );
+        root.addOrReplaceChild(
+                "right_leg",
+                CubeListBuilder.create()
+                        .texOffs(0, 0).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 8.0F, 3.0F)
+                        .texOffs(0, 20).addBox(-2.0F, 6.0F, -3.0F, 4.0F, 5.0F, 5.0F),
+                PartPose.offset(2.2F, 15.0F, 0.0F)
+        );
+
+        // Референсная текстура-заглушка имеет узкую раскладку 16x64.
+        return LayerDefinition.create(mesh, 16, 64);
+    }
+
+    @Override
+    public void setupAnim(DedPritykaRenderState state) {
+        super.setupAnim(state);
+
+        // Голова следует за целью; резкий рывок при HIDING будет добавлен в FSM-анимации.
+        this.head.xRot = state.xRot * Mth.DEG_TO_RAD;
+        this.head.yRot = state.yRot * Mth.DEG_TO_RAD;
+
+        // Сутулость сохраняется и при ходьбе.
+        this.body.xRot = 0.38F;
+        float swing = state.walkAnimationPos * 0.65F;
+        float amount = state.walkAnimationSpeed;
+        this.leftLeg.xRot = Mth.cos(swing) * 0.8F * amount;
+        this.rightLeg.xRot = Mth.cos(swing + Mth.PI) * 0.8F * amount;
+        this.leftArm.xRot = Mth.cos(swing + Mth.PI) * 0.55F * amount - 0.18F;
+        this.rightArm.xRot = Mth.cos(swing) * 0.55F * amount - 0.18F;
+    }
+}
