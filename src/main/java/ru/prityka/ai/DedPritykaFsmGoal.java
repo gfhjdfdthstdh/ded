@@ -335,7 +335,9 @@ public final class DedPritykaFsmGoal extends Goal {
 
         if (ded.distanceToSqr(bed.getX() + 0.5, bed.getY(), bed.getZ() + 0.5)
                 > DedConfig.SABOTAGE_START_DISTANCE * DedConfig.SABOTAGE_START_DISTANCE) {
-            // Если дом слишком далеко, оставляем метку на потом и возвращаемся к охоте.
+            // Кровать отмечается менеджером в большом радиусе, но Дед не должен
+            // бесконечно переключаться HIDING/SABOTAGE у слишком далёкой цели.
+            ded.clearSabotageBed();
             ded.setDedState(DedPritykaEntity.State.HIDING);
             stateTicks = 0;
             return;
