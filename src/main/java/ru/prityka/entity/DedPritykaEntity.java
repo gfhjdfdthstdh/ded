@@ -10,6 +10,8 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import ru.prityka.config.DedConfig;
+import net.minecraft.sounds.SoundEvent;
+import ru.prityka.sound.PritykaSounds;
 
 /**
  * Серверная сущность Деда Притыки.
@@ -59,6 +61,15 @@ public final class DedPritykaEntity extends PathfinderMob {
                 .add(Attributes.FOLLOW_RANGE, DedConfig.FOLLOW_RANGE)
                 .add(Attributes.KNOCKBACK_RESISTANCE, DedConfig.KNOCKBACK_RESISTANCE);
     }
+
+    @Override
+    protected SoundEvent getAmbientSound() { return PritykaSounds.AMBIENT; }
+
+    @Override
+    protected SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) { return PritykaSounds.ATTACK; }
+
+    @Override
+    protected SoundEvent getDeathSound() { return PritykaSounds.AFTER_EXPLOSION; }
 
     @Override
     protected void registerGoals() {
