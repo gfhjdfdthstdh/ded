@@ -48,6 +48,12 @@ public final class DedConfig {
     public static final int SABOTAGE_MAX_INTERVAL_TICKS = 2400;
     public static final int TNT_FUSE_MIN_TICKS = 60;
     public static final int TNT_FUSE_MAX_TICKS = 80;
+    public static final double SABOTAGE_START_DISTANCE = 64.0;
+    public static final double SABOTAGE_APPROACH_DISTANCE = 5.0;
+    public static final double TNT_SEARCH_RADIUS = 5.0;
+    public static final double TNT_EXPLOSION_POWER = 4.0;
+    public static final int SABOTAGE_COOLDOWN_AFTER_BED_TICKS = 200;
+    public static final int SABOTAGE_FLEE_TICKS = 80;
 
     // Урон и перемещение после взрыва
     public static final double EXPLOSION_DAMAGE_HEALTH_FRACTION = 0.50;
