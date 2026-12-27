@@ -18,7 +18,8 @@ public final class DedCommands {
     public static void initialize() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
                 dispatcher.register(Commands.literal("prityka")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(source -> source.getEntity() instanceof ServerPlayer player
+                                && source.getServer().getPlayerList().isOp(player.getGameProfile()))
                         .then(Commands.literal("spawn")
                                 .executes(context -> spawn(context.getSource().getPlayerOrException())))));
     }
@@ -48,14 +49,14 @@ public final class DedCommands {
                     ded.setDedState(DedPritykaEntity.State.HIDING);
 
                     if (level.noCollision(ded, ded.getBoundingBox()) && level.addFreshEntity(ded)) {
-                        player.sendSystemMessage(Component.literal("Дед Притыка появился неподалёку..."));
+                        player.sendSystemMessage(Component.translatable("commands.prityka.spawn.success"));
                         return 1;
                     }
                 }
             }
         }
 
-        player.sendSystemMessage(Component.literal("Не удалось найти свободное место рядом. Отойдите на открытое пространство и повторите команду."));
+        player.sendSystemMessage(Component.translatable("commands.prityka.spawn.failed"));
         return 0;
     }
 }
