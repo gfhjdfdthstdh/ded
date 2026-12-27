@@ -16,6 +16,8 @@ public final class DedPritykaRenderer extends MobRenderer<DedPritykaEntity, DedP
 
     public DedPritykaRenderer(EntityRendererProvider.Context context) {
         super(context, new DedPritykaModel(context.bakeLayer(DedPritykaModelLayers.MAIN)), 0.55F);
+        // Глаза рендерятся отдельным слоем с полноярким свечением.
+        this.addLayer(new DedPritykaEyesLayer(this));
     }
 
     @Override
