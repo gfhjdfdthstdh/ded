@@ -5,9 +5,8 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
-import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import ru.prityka.ai.DedPritykaFsmGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import ru.prityka.config.DedConfig;
@@ -18,6 +17,22 @@ import ru.prityka.config.DedConfig;
  * Сложное поведение будет вынесено в отдельные FSM Goals на следующем этапе.
  */
 public final class DedPritykaEntity extends PathfinderMob {
+    /** Состояние FSM хранится на серверной сущности; Goal меняет его по условиям мира. */
+    public enum State { HIDING, PEERING, STALKING, ATTACK, FLEE, SABOTAGE }
+
+    private State dedState = State.HIDING;
+    private net.minecraft.core.BlockPos hidingTree;
+    private net.minecraft.core.BlockPos hidingPosition;
+
+    public State getDedState() { return dedState; }
+    public void setDedState(State state) { this.dedState = state; }
+    public net.minecraft.core.BlockPos getHidingTree() { return hidingTree; }
+    public net.minecraft.core.BlockPos getHidingPosition() { return hidingPosition; }
+    public void setHidingSpot(net.minecraft.core.BlockPos tree, net.minecraft.core.BlockPos position) {
+        this.hidingTree = tree;
+        this.hidingPosition = position;
+    }
+
     public DedPritykaEntity(EntityType<? extends DedPritykaEntity> type, Level level) {
         super(type, level);
     }
@@ -34,10 +49,8 @@ public final class DedPritykaEntity extends PathfinderMob {
 
     @Override
     protected void registerGoals() {
-        // Базовые цели нужны для тестирования появления и выбора игрока.
-        // В FSM-этапе эти цели будут заменены собственными goal-классами.
-        this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, (float) DedConfig.IDLE_LOOK_RANGE));
-        this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+        // Единственная управляющая Goal реализует переходы FSM и собственную атаку.
+        this.goalSelector.addGoal(1, new DedPritykaFsmGoal(this));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
     }
