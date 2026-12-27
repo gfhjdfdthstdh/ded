@@ -22,7 +22,7 @@ public final class DedEntityTypes {
                     DED_PRITYKA_KEY,
                     EntityType.Builder.<DedPritykaEntity>of(DedPritykaEntity::new, MobCategory.MONSTER)
                             // Хитбокс чуть шире игрока и заметно выше него.
-                            .sized(0.85F, 2.2F)
+                            .sized((float) ru.prityka.config.DedConfig.ENTITY_WIDTH, (float) ru.prityka.config.DedConfig.ENTITY_HEIGHT)
                             .clientTrackingRange(10)
                             .updateInterval(2)
                             .build(DED_PRITYKA_KEY)
