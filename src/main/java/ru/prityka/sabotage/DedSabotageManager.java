@@ -77,11 +77,20 @@ public final class DedSabotageManager {
             BlockState state = level.getBlockState(candidate.pos());
             if (state.getBlock() instanceof BedBlock) {
                 AABB search = new AABB(candidate.pos()).inflate(DedConfig.BED_TRIGGER_RADIUS);
+                DedPritykaEntity nearestDed = null;
+                double nearestDistance = Double.MAX_VALUE;
                 for (DedPritykaEntity ded : level.getEntitiesOfClass(DedPritykaEntity.class,
-                        search, entity -> entity.isAlive())) {
-                    ded.setSabotageBed(candidate.pos());
-                    ded.setSabotageCooldown(0);
+                        search, entity -> entity.isAlive() && entity.getSabotageCooldown() <= 0)) {
+                    double distance = ded.distanceToSqr(candidate.pos().getX() + 0.5,
+                            candidate.pos().getY(), candidate.pos().getZ() + 0.5);
+                    if (distance < nearestDistance) {
+                        nearestDistance = distance;
+                        nearestDed = ded;
+                    }
                 }
+                // Одну новую кровать саботирует только один ближайший Дед:
+                // иначе несколько существ одновременно поставят TNT у одного дома.
+                if (nearestDed != null) nearestDed.setSabotageBed(candidate.pos());
                 iterator.remove();
             } else if (candidate.expiresIn() <= 0) {
                 iterator.remove();
