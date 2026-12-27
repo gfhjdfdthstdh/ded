@@ -331,7 +331,7 @@ public final class DedPritykaFsmGoal extends Goal {
         }
 
         if (ded.distanceToSqr(bed.getX() + 0.5, bed.getY(), bed.getZ() + 0.5)
-                > DedConfig.BED_TRIGGER_RADIUS * DedConfig.BED_TRIGGER_RADIUS * 4.0) {
+                > DedConfig.SABOTAGE_START_DISTANCE * DedConfig.SABOTAGE_START_DISTANCE) {
             // Если дом слишком далеко, оставляем метку на потом и возвращаемся к охоте.
             ded.setDedState(DedPritykaEntity.State.HIDING);
             stateTicks = 0;
