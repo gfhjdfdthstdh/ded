@@ -448,7 +448,7 @@ public final class DedPritykaFsmGoal extends Goal {
                             player.getEyePosition(), Vec3.atCenterOf(hide),
                             ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
                     if (!(cover instanceof BlockHitResult blockHit)
-                            || !blockHit.getBlockPos().equals(log)) continue;
+                            || !ded.level().getBlockState(blockHit.getBlockPos()).is(BlockTags.LOGS)) continue;
 
                     double score = Math.abs(distance - (minDistance + maxDistance) * 0.5)
                             + ded.distanceToSqr(hide.getX() + 0.5, hide.getY(), hide.getZ() + 0.5) * 0.025;
