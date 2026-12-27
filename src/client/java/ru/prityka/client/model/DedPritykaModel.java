@@ -118,9 +118,9 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
         // заострённый кончик и центральная жилка. Силуэт читается как парашют.
         root.addOrReplaceChild("parachute",
                 CubeListBuilder.create()
-                        .texOffs(0, 0).addBox(-8.0F, -1.0F, -6.0F, 16.0F, 1.0F, 12.0F)
-                        .texOffs(0, 0).addBox(-1.0F, -2.0F, -7.0F, 2.0F, 1.0F, 14.0F)
-                        .texOffs(0, 0).addBox(-1.0F, -1.0F, -9.0F, 2.0F, 1.0F, 3.0F),
+                        .texOffs(48, 48).addBox(-8.0F, -1.0F, -6.0F, 16.0F, 1.0F, 12.0F)
+                        .texOffs(48, 48).addBox(-1.0F, -2.0F, -7.0F, 2.0F, 1.0F, 14.0F)
+                        .texOffs(48, 48).addBox(-1.0F, -1.0F, -9.0F, 2.0F, 1.0F, 3.0F),
                 PartPose.offset(0.0F, -13.0F, 0.0F));
 
         // Атлас 64x64 разделяет UV-области головы, туловища, рук и ног.
