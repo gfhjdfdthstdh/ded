@@ -128,8 +128,8 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
     }
 
     @Override
-    public void renderToBuffer(net.minecraft.client.renderer.PoseStack poseStack,
-                               net.minecraft.client.renderer.VertexConsumer buffer,
+    public void renderToBuffer(com.mojang.blaze3d.vertex.PoseStack poseStack,
+                               com.mojang.blaze3d.vertex.VertexConsumer buffer,
                                int packedLight, int packedOverlay, int color) {
         boolean visible = this.parachute.visible;
         this.parachute.visible = false;
