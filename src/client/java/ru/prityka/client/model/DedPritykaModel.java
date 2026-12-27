@@ -60,29 +60,41 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
         head.addOrReplaceChild(
                 "left_eye",
                 CubeListBuilder.create().texOffs(0, 60).addBox(-2.5F, -4.0F, -4.55F, 2.0F, 1.0F, 0.6F),
-                PartPose.ZERO
+                PartPose.offset(0.0F, 0.0F, 0.0F)
         );
         head.addOrReplaceChild(
                 "right_eye",
                 CubeListBuilder.create().texOffs(4, 60).addBox(0.5F, -4.0F, -4.55F, 2.0F, 1.0F, 0.6F),
-                PartPose.ZERO
+                PartPose.offset(0.0F, 0.0F, 0.0F)
         );
 
         // Длинные рукава и кисти свисают почти до колен.
-        root.addOrReplaceChild(
+        PartDefinition leftArm = root.addOrReplaceChild(
                 "left_arm",
                 CubeListBuilder.create()
                         .texOffs(0, 0).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 13.0F, 3.0F)
                         .texOffs(0, 16).addBox(-2.0F, 11.0F, -2.0F, 4.0F, 4.0F, 4.0F),
                 PartPose.offset(-5.0F, 5.0F, 0.0F)
         );
-        root.addOrReplaceChild(
+        PartDefinition rightArm = root.addOrReplaceChild(
                 "right_arm",
                 CubeListBuilder.create()
                         .texOffs(0, 0).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 13.0F, 3.0F)
                         .texOffs(0, 16).addBox(-2.0F, 11.0F, -2.0F, 4.0F, 4.0F, 4.0F),
                 PartPose.offset(5.0F, 5.0F, 0.0F)
         );
+        // Кривые пальцы торчат из рукавов и делают кисти более похожими на человеческие.
+        for (int finger = 0; finger < 3; finger++) {
+            float x = -1.5F + finger * 1.5F;
+            leftArm.addOrReplaceChild("finger_" + finger,
+                    CubeListBuilder.create().texOffs(0, 24)
+                            .addBox(x, 14.0F, -2.0F, 1.0F, 3.0F, 1.0F),
+                    PartPose.offset(0.0F, 0.0F, 0.0F));
+            rightArm.addOrReplaceChild("finger_" + finger,
+                    CubeListBuilder.create().texOffs(0, 24)
+                            .addBox(x, 14.0F, -2.0F, 1.0F, 3.0F, 1.0F),
+                    PartPose.offset(0.0F, 0.0F, 0.0F));
+        }
 
         // Неровные тонкие ноги и тяжёлые резиновые сапоги.
         root.addOrReplaceChild(
