@@ -9,6 +9,8 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.level.pathfinder.Path;
 import ru.prityka.config.DedConfig;
@@ -186,8 +188,10 @@ public final class DedPritykaFsmGoal extends Goal {
         rescanTicks++;
         if (rescanTicks >= DedConfig.FSM_RESCAN_TICKS) {
             rescanTicks = 0;
-            if (ded.getHidingPosition() == null
-                    || !isSafeStandingSpot(ded.getHidingPosition())) {
+            BlockPos currentHide = ded.getHidingPosition();
+            if (currentHide == null || !isSafeStandingSpot(currentHide)
+                    || Math.sqrt(currentHide.distToCenterSqr(player.position())) > DedConfig.PEEK_MAX_DISTANCE
+                    || Math.sqrt(currentHide.distToCenterSqr(player.position())) < DedConfig.PEEK_MIN_DISTANCE) {
                 findAndSetHidingSpot(player, DedConfig.PEEK_MIN_DISTANCE, DedConfig.PEEK_MAX_DISTANCE);
             }
         }
@@ -380,6 +384,13 @@ public final class DedPritykaFsmGoal extends Goal {
                     double distance = Math.sqrt(hide.distToCenterSqr(player.position()));
                     if (distance < minDistance || distance > maxDistance) continue;
                     if (!isSafeStandingSpot(hide)) continue;
+
+                    // Укрытие должно действительно скрывать Деда: луч от глаз игрока
+                    // к точке за стволом обязан встретить блок, а не проходить насквозь.
+                    HitResult cover = ded.level().clip(new ClipContext(
+                            player.getEyePosition(), Vec3.atCenterOf(hide),
+                            ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+                    if (cover.getType() != HitResult.Type.BLOCK) continue;
 
                     double score = Math.abs(distance - (minDistance + maxDistance) * 0.5)
                             + ded.distanceToSqr(hide.getX() + 0.5, hide.getY(), hide.getZ() + 0.5) * 0.025;
