@@ -41,9 +41,9 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
         PartDefinition body = root.addOrReplaceChild(
                 "body",
                 CubeListBuilder.create()
-                        .texOffs(0, 0).addBox(-4.0F, -6.0F, -2.5F, 8.0F, 12.0F, 5.0F)
+                        .texOffs(16, 16).addBox(-4.0F, -6.0F, -2.5F, 8.0F, 12.0F, 5.0F)
                         // Рваные нижние лоскуты телогрейки.
-                        .texOffs(0, 28).addBox(-4.5F, 3.0F, -2.8F, 9.0F, 4.0F, 5.5F),
+                        .texOffs(16, 36).addBox(-4.5F, 3.0F, -2.8F, 9.0F, 4.0F, 5.5F),
                 PartPose.offsetAndRotation(0.0F, 8.0F, 1.5F, 0.38F, 0.0F, 0.0F)
         );
 
@@ -53,7 +53,7 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
                         // Большая квадратная голова с тяжёлым лбом.
                         .texOffs(0, 38).addBox(-4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F)
                         // Седая клочковатая борода выступает вперёд и вниз.
-                        .texOffs(0, 54).addBox(-3.0F, -1.0F, -4.5F, 6.0F, 6.0F, 5.0F),
+                        .texOffs(0, 20).addBox(-3.0F, -1.0F, -4.5F, 6.0F, 6.0F, 5.0F),
                 PartPose.offset(0.0F, 1.0F, -2.0F)
         );
         // Глаза — отдельные геометрические детали, чтобы emissive-слой подсвечивал только их.
@@ -72,8 +72,8 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
         PartDefinition leftArm = root.addOrReplaceChild(
                 "left_arm",
                 CubeListBuilder.create()
-                        .texOffs(0, 0).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 13.0F, 3.0F)
-                        .texOffs(0, 16).addBox(-2.0F, 11.0F, -2.0F, 4.0F, 4.0F, 4.0F),
+                        .texOffs(40, 0).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 13.0F, 3.0F)
+                        .texOffs(40, 22).addBox(-2.0F, 11.0F, -2.0F, 4.0F, 4.0F, 4.0F),
                 PartPose.offset(-5.0F, 5.0F, 0.0F)
         );
         PartDefinition rightArm = root.addOrReplaceChild(
@@ -87,7 +87,7 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
         for (int finger = 0; finger < 3; finger++) {
             float x = -1.5F + finger * 1.5F;
             leftArm.addOrReplaceChild("finger_" + finger,
-                    CubeListBuilder.create().texOffs(0, 24)
+                    CubeListBuilder.create().texOffs(56, 22)
                             .addBox(x, 14.0F, -2.0F, 1.0F, 3.0F, 1.0F),
                     PartPose.offset(0.0F, 0.0F, 0.0F));
             rightArm.addOrReplaceChild("finger_" + finger,
@@ -100,8 +100,8 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
         root.addOrReplaceChild(
                 "left_leg",
                 CubeListBuilder.create()
-                        .texOffs(0, 0).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 8.0F, 3.0F)
-                        .texOffs(0, 20).addBox(-2.0F, 6.0F, -3.0F, 4.0F, 5.0F, 5.0F),
+                        .texOffs(40, 34).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 8.0F, 3.0F)
+                        .texOffs(0, 48).addBox(-2.0F, 6.0F, -3.0F, 4.0F, 5.0F, 5.0F),
                 PartPose.offset(-2.2F, 15.0F, 0.0F)
         );
         root.addOrReplaceChild(
@@ -112,8 +112,8 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
                 PartPose.offset(2.2F, 15.0F, 0.0F)
         );
 
-        // Референсная текстура-заглушка имеет узкую раскладку 16x64.
-        return LayerDefinition.create(mesh, 16, 64);
+        // Атлас 64x64 разделяет UV-области головы, туловища, рук и ног.
+        return LayerDefinition.create(mesh, 64, 64);
     }
 
     @Override
