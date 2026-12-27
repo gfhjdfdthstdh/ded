@@ -116,11 +116,13 @@ tasks.register('generateTitleBackground') {
     }
 }
 
+def modVersionForResources = project.version.toString()
+
 processResources {
     dependsOn tasks.named('generateTitleBackground')
-    inputs.property 'version', project.version
+    inputs.property 'version', modVersionForResources
     filesMatching('fabric.mod.json') {
-        expand 'version': project.version
+        expand 'version': modVersionForResources
     }
 }
 
