@@ -96,7 +96,7 @@ public final class DedPritykaEntity extends PathfinderMob {
         super.tick();
         if (sabotageCooldown > 0) sabotageCooldown--;
         if (!level().isClientSide()) {
-            long time = level().getDayTime() % 24000L;
+            long time = level().getLevelData().getDayTime() % 24000L;
             boolean night = time >= 13000L && time < 23000L;
             if (isNightHunt() != night) {
                 this.entityData.set(DATA_NIGHT_HUNT, night);
