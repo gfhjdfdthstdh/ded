@@ -322,21 +322,31 @@ public final class DedPritykaFsmGoal extends Goal {
             return;
         }
 
-        Vec3 direction = player.position().subtract(ded.position()).normalize();
+        Vec3 direction = player.position().subtract(ded.position());
+        direction = new Vec3(direction.x, 0.0, direction.z);
+        if (direction.lengthSqr() < 0.0001) direction = new Vec3(1.0, 0.0, 0.0);
+        direction = direction.normalize();
+
         if (stateTicks <= DedConfig.ATTACK_BOOST_TICKS) {
             ded.setDeltaMovement(direction.x * DedConfig.ATTACK_BOOST_SPEED,
                     DedConfig.ATTACK_JUMP_POWER,
                     direction.z * DedConfig.ATTACK_BOOST_SPEED);
         }
 
-        if (!hitApplied && stateTicks >= DedConfig.ATTACK_HIT_TICK
-                && ded.distanceToSqr(player) <= DedConfig.ATTACK_HIT_DISTANCE * DedConfig.ATTACK_HIT_DISTANCE) {
+        // Дед может пролететь сквозь точку удара между тиками: учитываем
+        // увеличенный хитбокс и скорость рывка, а не только малый радиус.
+        double impactRange = DedConfig.ATTACK_HIT_DISTANCE + DedConfig.ATTACK_BOOST_SPEED;
+        boolean contact = ded.getBoundingBox().inflate(0.65).intersects(player.getBoundingBox())
+                || ded.distanceToSqr(player) <= impactRange * impactRange;
+        if (!hitApplied && stateTicks >= DedConfig.ATTACK_HIT_TICK && contact) {
             hitApplied = true;
             if (ded.level() instanceof ServerLevel serverLevel) {
                 float damage = (float) (player.getMaxHealth() * DedConfig.ATTACK_DAMAGE_HEALTH_FRACTION);
-                player.hurtServer(serverLevel, ded.damageSources().mobAttack(ded), damage);
-                player.knockback(DedConfig.ATTACK_KNOCKBACK, -direction.x, -direction.z,
-                        ded.damageSources().mobAttack(ded), damage);
+                boolean damaged = player.hurtServer(serverLevel, ded.damageSources().mobAttack(ded), damage);
+                if (damaged) {
+                    player.knockback(DedConfig.ATTACK_KNOCKBACK, -direction.x, -direction.z,
+                            ded.damageSources().mobAttack(ded), damage);
+                }
             }
         }
 

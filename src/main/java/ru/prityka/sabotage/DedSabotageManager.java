@@ -17,6 +17,7 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.BedItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
@@ -47,13 +48,19 @@ public final class DedSabotageManager {
             if (world.isClientSide() || player.isSpectator()) return InteractionResult.PASS;
 
             ItemStack held = player.getItemInHand(hand);
-            if (!held.is(ItemTags.BEDS)) return InteractionResult.PASS;
+            // Проверяем сам тип предмета: не полагаемся на тег предметов,
+            // который может отличаться между версиями/наборами данных.
+            if (!(held.getItem() instanceof BedItem)) return InteractionResult.PASS;
 
-            // Точка установки находится на грани блока, по которой игрок кликнул.
-            BlockPos candidate = hit.getBlockPos().relative(hit.getDirection()).immutable();
             if (world instanceof ServerLevel level) {
-                BED_CANDIDATES.computeIfAbsent(level, ignored -> new ArrayList<>())
-                        .add(new BedCandidate(candidate, 5));
+                List<BedCandidate> candidates = BED_CANDIDATES.computeIfAbsent(
+                        level, ignored -> new ArrayList<>());
+                // Ваниль ставит кровать либо в заменяемый кликнутый блок,
+                // либо на соседнюю грань. Проверяем обе позиции после установки.
+                BlockPos clicked = hit.getBlockPos().immutable();
+                BlockPos adjacent = clicked.relative(hit.getDirection()).immutable();
+                candidates.add(new BedCandidate(clicked, 10));
+                if (!adjacent.equals(clicked)) candidates.add(new BedCandidate(adjacent, 10));
             }
             return InteractionResult.PASS;
         });

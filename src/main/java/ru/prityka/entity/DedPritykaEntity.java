@@ -79,6 +79,14 @@ public final class DedPritykaEntity extends PathfinderMob {
                 .add(Attributes.KNOCKBACK_RESISTANCE, DedConfig.KNOCKBACK_RESISTANCE);
     }
 
+    // Вертикальный наскок — часть анимации атаки; падение после него
+    // не должно наносить Деду урон и запускать бесконечные самоповреждения.
+    @Override
+    public boolean causeFallDamage(double fallDistance, float multiplier,
+                                   net.minecraft.world.damagesource.DamageSource source) {
+        return false;
+    }
+
     @Override
     protected SoundEvent getAmbientSound() { return PritykaSounds.AMBIENT; }
 
