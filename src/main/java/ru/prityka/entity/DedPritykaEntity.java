@@ -1,6 +1,9 @@
 package ru.prityka.entity;
 
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -22,14 +25,28 @@ public final class DedPritykaEntity extends PathfinderMob {
     /** Состояние FSM хранится на серверной сущности; Goal меняет его по условиям мира. */
     public enum State { HIDING, PEERING, STALKING, ATTACK, FLEE, SABOTAGE }
 
-    private State dedState = State.HIDING;
+    private static final EntityDataAccessor<Integer> DATA_DED_STATE =
+            SynchedEntityData.defineId(DedPritykaEntity.class, EntityDataSerializers.INT);
     private net.minecraft.core.BlockPos hidingTree;
     private net.minecraft.core.BlockPos hidingPosition;
     private net.minecraft.core.BlockPos sabotageBed;
     private int sabotageCooldown;
 
-    public State getDedState() { return dedState; }
-    public void setDedState(State state) { this.dedState = state; }
+    public State getDedState() {
+        int ordinal = this.entityData.get(DATA_DED_STATE);
+        State[] states = State.values();
+        return ordinal >= 0 && ordinal < states.length ? states[ordinal] : State.HIDING;
+    }
+
+    public void setDedState(State state) {
+        if (state != null) this.entityData.set(DATA_DED_STATE, state.ordinal());
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_DED_STATE, State.HIDING.ordinal());
+    }
     public net.minecraft.core.BlockPos getHidingTree() { return hidingTree; }
     public net.minecraft.core.BlockPos getHidingPosition() { return hidingPosition; }
     public net.minecraft.core.BlockPos getSabotageBed() { return sabotageBed; }
