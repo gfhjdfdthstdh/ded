@@ -1,0 +1,47 @@
+package ru.prityka.config;
+
+/**
+ * Все балансные значения и интервалы собраны здесь, чтобы их было удобно менять.
+ * В следующих этапах сюда будут добавлены настройки поведения и саботажа.
+ */
+public final class DedConfig {
+    private DedConfig() {}
+
+    // Характеристики существа
+    public static final double MAX_HEALTH = 30.0;
+    public static final double MOVEMENT_SPEED = 0.34;
+    public static final double ATTACK_DAMAGE_HEALTH_FRACTION = 0.50;
+
+    // Дистанции наблюдения и атаки (в блоках)
+    public static final double HIDE_SEARCH_RADIUS = 32.0;
+    public static final double PEEK_MIN_DISTANCE = 24.0;
+    public static final double PEEK_MAX_DISTANCE = 32.0;
+    public static final double ATTACK_DISTANCE = 10.0;
+    public static final double UNWATCHED_ATTACK_DISTANCE = 16.0;
+    public static final double TOTEM_KEEP_DISTANCE = 16.0;
+
+    // Свет и саботаж
+    public static final int MAX_SAFE_LIGHT_LEVEL = 7;
+    public static final double LIGHT_AVOID_RADIUS = 3.0;
+    public static final double BED_TRIGGER_RADIUS = 64.0;
+    public static final int SABOTAGE_MIN_INTERVAL_TICKS = 1200;
+    public static final int SABOTAGE_MAX_INTERVAL_TICKS = 2400;
+    public static final int TNT_FUSE_MIN_TICKS = 60;
+    public static final int TNT_FUSE_MAX_TICKS = 80;
+
+    // Урон и перемещение после взрыва
+    public static final double EXPLOSION_DAMAGE_HEALTH_FRACTION = 0.50;
+    public static final double KNOCKBACK_STRENGTH = 2.4;
+    public static final double TELEPORT_MIN_DISTANCE = 2.0;
+    public static final double TELEPORT_MAX_DISTANCE = 3.0;
+
+    /** Простая проверка конфигурации, чтобы ошибки баланса ловились при старте. */
+    public static void validate() {
+        if (MAX_HEALTH <= 0 || MOVEMENT_SPEED <= 0) {
+            throw new IllegalStateException("Здоровье и скорость Деда должны быть положительными");
+        }
+        if (SABOTAGE_MIN_INTERVAL_TICKS > SABOTAGE_MAX_INTERVAL_TICKS) {
+            throw new IllegalStateException("Неверный диапазон интервала саботажа");
+        }
+    }
+}
