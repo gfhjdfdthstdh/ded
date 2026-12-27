@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "prityka",
+  "version": "${version}",
+  "name": "Дед Притыка",
+  "description": "Лесной преследователь, который прячется за деревьями и терроризирует поселения.",
+  "authors": ["Prityka Team"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["ru.prityka.PritykaMod"],
+    "client": ["ru.prityka.client.PritykaClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
