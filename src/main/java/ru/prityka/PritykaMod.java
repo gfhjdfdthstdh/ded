@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import ru.prityka.entity.DedEntityTypes;
 import ru.prityka.entity.DedSpawnRegistration;
+import ru.prityka.entity.DedJoinSpawnManager;
 import ru.prityka.config.DedConfig;
 import ru.prityka.sabotage.DedSabotageManager;
 import ru.prityka.item.PritykaItems;
@@ -27,6 +28,7 @@ public final class PritykaMod implements ModInitializer {
         // Инициализируем регистрацию существа и его атрибутов до загрузки миров.
         DedEntityTypes.initialize();
         DedSpawnRegistration.initialize();
+        DedJoinSpawnManager.initialize();
         PritykaItems.initialize();
         PritykaSounds.initialize();
         // Подписываемся на установку кроватей и серверный таймер TNT.
