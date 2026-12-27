@@ -9,6 +9,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.ClipContext;
@@ -324,7 +325,9 @@ public final class DedPritykaFsmGoal extends Goal {
     /** Крадётся к дому, оставляет TNT у стены и немедленно уходит в укрытие. */
     private void tickSabotage(Player player) {
         BlockPos bed = ded.getSabotageBed();
-        if (bed == null) {
+        if (bed == null || !(ded.level().getBlockState(bed).getBlock() instanceof BedBlock)) {
+            // Игрок мог сломать кровать, пока Дед добирался до дома: отменяем устаревшую цель.
+            ded.clearSabotageBed();
             ded.setDedState(DedPritykaEntity.State.HIDING);
             stateTicks = 0;
             return;
