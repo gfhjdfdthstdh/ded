@@ -26,6 +26,12 @@ public final class DedPritykaRenderer extends MobRenderer<DedPritykaEntity, DedP
     }
 
     @Override
+    public void extractRenderState(DedPritykaEntity entity, DedPritykaRenderState state, float partialTick) {
+        super.extractRenderState(entity, state, partialTick);
+        state.dedState = entity.getDedState();
+    }
+
+    @Override
     public Identifier getTextureLocation(DedPritykaRenderState state) {
         return TEXTURE;
     }
