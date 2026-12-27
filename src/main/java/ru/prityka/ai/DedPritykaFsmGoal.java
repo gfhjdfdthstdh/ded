@@ -93,7 +93,7 @@ public final class DedPritykaFsmGoal extends Goal {
         }
 
         // Редкий шёпот возле дерева, за которым Дед притаился.
-        if (ded.getHidingTree() != null && ded.getHidingTree().distToCenterSqr(player.position()) <= 25.0
+        if (ded.getHidingTree() != null && ded.getHidingTree().distToCenterSqr(player.position()) <= DedConfig.WHISPER_DISTANCE * DedConfig.WHISPER_DISTANCE
                 && ded.getRandom().nextInt(DedConfig.WHISPER_CHANCE_PER_TICK) == 0) {
             ded.level().playSound(null, ded.blockPosition(), PritykaSounds.WHISPER, SoundSource.HOSTILE, 0.9F, 0.9F);
         }
