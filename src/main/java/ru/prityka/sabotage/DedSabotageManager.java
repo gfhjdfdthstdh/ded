@@ -2,6 +2,7 @@ package ru.prityka.sabotage;
 
 import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.ListIterator;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -70,7 +71,7 @@ public final class DedSabotageManager {
         List<BedCandidate> candidates = BED_CANDIDATES.get(level);
         if (candidates == null) return;
 
-        Iterator<BedCandidate> iterator = candidates.iterator();
+        ListIterator<BedCandidate> iterator = candidates.listIterator();
         while (iterator.hasNext()) {
             BedCandidate candidate = iterator.next();
             BlockState state = level.getBlockState(candidate.pos());
@@ -86,8 +87,7 @@ public final class DedSabotageManager {
                 iterator.remove();
             } else {
                 // Уменьшаем короткое окно ожидания ванильной установки кровати.
-                candidates.set(candidates.indexOf(candidate),
-                        new BedCandidate(candidate.pos(), candidate.expiresIn() - 1));
+                iterator.set(new BedCandidate(candidate.pos(), candidate.expiresIn() - 1));
             }
         }
         if (candidates.isEmpty()) BED_CANDIDATES.remove(level);
