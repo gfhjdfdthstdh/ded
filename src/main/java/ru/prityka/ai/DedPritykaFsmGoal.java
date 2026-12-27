@@ -297,6 +297,20 @@ public final class DedPritykaFsmGoal extends Goal {
     /** Рывок длится секунду; удар применяется один раз в момент наскока. */
     private void tickAttack(Player player) {
         ded.getLookControl().setLookAt(player, 180.0F, 90.0F);
+
+        // Оберег может прервать наскок до нанесения урона, даже если игрок
+        // достал его уже после начала атаки.
+        if (!hitApplied && isRepelledByTotem(player)
+                && ded.distanceToSqr(player) < DedConfig.TOTEM_KEEP_DISTANCE * DedConfig.TOTEM_KEEP_DISTANCE) {
+            ded.setDedState(DedPritykaEntity.State.FLEE);
+            stateTicks = 0;
+            ded.getNavigation().stop();
+            Vec3 away = ded.position().subtract(player.position()).normalize();
+            ded.setDeltaMovement(away.x * DedConfig.FSM_MOVE_SPEED * 1.4, 0.12,
+                    away.z * DedConfig.FSM_MOVE_SPEED * 1.4);
+            return;
+        }
+
         Vec3 direction = player.position().subtract(ded.position()).normalize();
         if (stateTicks <= DedConfig.ATTACK_BOOST_TICKS) {
             ded.setDeltaMovement(direction.x * DedConfig.ATTACK_BOOST_SPEED,
