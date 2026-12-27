@@ -366,6 +366,7 @@ public final class DedPritykaFsmGoal extends Goal {
         }
 
         if (stateTicks >= DedConfig.ATTACK_BOOST_TICKS) {
+            ded.setParachuteOpen(true);
             ded.setDedState(DedPritykaEntity.State.FLEE);
             stateTicks = 0;
             findAndSetHidingSpot(player, 2.0, DedConfig.HIDE_SEARCH_RADIUS);
@@ -418,6 +419,18 @@ public final class DedPritykaFsmGoal extends Goal {
 
     /** После наскока Дед отскакивает от игрока и ищет ближайшее укрытие. */
     private void tickFlee(Player player) {
+        // После атакующего прыжка Дед раскрывает лопух и медленно снижается.
+        // Навигация временно отключена, чтобы путь не перебивал вертикальное торможение.
+        if (ded.isParachuteOpen()) {
+            if (!ded.onGround()) {
+                ded.getNavigation().stop();
+                Vec3 velocity = ded.getDeltaMovement();
+                ded.setDeltaMovement(velocity.x * 0.985, Math.max(velocity.y, -0.035), velocity.z * 0.985);
+                return;
+            }
+            // Сразу после касания земли лопух складывается, обычное бегство продолжается.
+            ded.setParachuteOpen(false);
+        }
         BlockPos hide = ded.getHidingPosition();
         if (hide == null || stateTicks == 1) {
             findAndSetHidingSpot(player, 2.0, DedConfig.HIDE_SEARCH_RADIUS);

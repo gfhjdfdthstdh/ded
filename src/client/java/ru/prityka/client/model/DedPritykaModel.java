@@ -21,6 +21,7 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
     private final ModelPart rightArm;
     private final ModelPart leftLeg;
     private final ModelPart rightLeg;
+    private final ModelPart parachute;
 
     public DedPritykaModel(ModelPart root) {
         super(root);
@@ -30,6 +31,7 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
         this.rightArm = root.getChild("right_arm");
         this.leftLeg = root.getChild("left_leg");
         this.rightLeg = root.getChild("right_leg");
+        this.parachute = root.getChild("parachute");
     }
 
     /** Создаём меш прямо в Java — Blockbench-файлы не используются. */
@@ -112,6 +114,15 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
                 PartPose.offset(2.2F, 15.0F, 0.0F)
         );
 
+        // Большой раскрытый лопух над головой: широкая листовая пластина,
+        // заострённый кончик и центральная жилка. Силуэт читается как парашют.
+        root.addOrReplaceChild("parachute",
+                CubeListBuilder.create()
+                        .texOffs(0, 0).addBox(-8.0F, -1.0F, -6.0F, 16.0F, 1.0F, 12.0F)
+                        .texOffs(0, 0).addBox(-1.0F, -2.0F, -7.0F, 2.0F, 1.0F, 14.0F)
+                        .texOffs(0, 0).addBox(-1.0F, -1.0F, -9.0F, 2.0F, 1.0F, 3.0F),
+                PartPose.offset(0.0F, -13.0F, 0.0F));
+
         // Атлас 64x64 разделяет UV-области головы, туловища, рук и ног.
         return LayerDefinition.create(mesh, 64, 64);
     }
@@ -119,6 +130,9 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
     @Override
     public void setupAnim(DedPritykaRenderState state) {
         super.setupAnim(state);
+        this.parachute.visible = state.parachuteOpen;
+        this.parachute.xRot = -0.08F;
+        this.parachute.yRot = Mth.sin(state.ageInTicks * 0.035F) * 0.035F;
 
         // Голова следует за целью; резкий рывок при HIDING будет добавлен в FSM-анимации.
         this.head.xRot = state.xRot * Mth.DEG_TO_RAD;

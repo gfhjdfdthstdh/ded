@@ -29,6 +29,7 @@ public final class DedPritykaRenderer extends MobRenderer<DedPritykaEntity, DedP
     public void extractRenderState(DedPritykaEntity entity, DedPritykaRenderState state, float partialTick) {
         super.extractRenderState(entity, state, partialTick);
         state.dedState = entity.getDedState();
+        state.parachuteOpen = entity.isParachuteOpen();
     }
 
     @Override

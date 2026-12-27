@@ -27,6 +27,8 @@ public final class DedPritykaEntity extends PathfinderMob {
 
     private static final EntityDataAccessor<Integer> DATA_DED_STATE =
             SynchedEntityData.defineId(DedPritykaEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_PARACHUTE_OPEN =
+            SynchedEntityData.defineId(DedPritykaEntity.class, EntityDataSerializers.BOOLEAN);
     private net.minecraft.core.BlockPos hidingTree;
     private net.minecraft.core.BlockPos hidingPosition;
     private net.minecraft.core.BlockPos sabotageBed;
@@ -42,10 +44,14 @@ public final class DedPritykaEntity extends PathfinderMob {
         if (state != null) this.entityData.set(DATA_DED_STATE, state.ordinal());
     }
 
+    public boolean isParachuteOpen() { return this.entityData.get(DATA_PARACHUTE_OPEN); }
+    public void setParachuteOpen(boolean open) { this.entityData.set(DATA_PARACHUTE_OPEN, open); }
+
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_DED_STATE, State.HIDING.ordinal());
+        builder.define(DATA_PARACHUTE_OPEN, false);
     }
     public net.minecraft.core.BlockPos getHidingTree() { return hidingTree; }
     public net.minecraft.core.BlockPos getHidingPosition() { return hidingPosition; }
