@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.level.pathfinder.Path;
 import ru.prityka.config.DedConfig;
@@ -398,7 +399,8 @@ public final class DedPritykaFsmGoal extends Goal {
                     HitResult cover = ded.level().clip(new ClipContext(
                             player.getEyePosition(), Vec3.atCenterOf(hide),
                             ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-                    if (cover.getType() != HitResult.Type.BLOCK) continue;
+                    if (!(cover instanceof BlockHitResult blockHit)
+                            || !blockHit.getBlockPos().equals(log)) continue;
 
                     double score = Math.abs(distance - (minDistance + maxDistance) * 0.5)
                             + ded.distanceToSqr(hide.getX() + 0.5, hide.getY(), hide.getZ() + 0.5) * 0.025;
