@@ -59,8 +59,8 @@ public final class DedPritykaEntity extends PathfinderMob {
     public void keepCurrentChunkLoaded() {
         if (!(level() instanceof net.minecraft.server.level.ServerLevel serverLevel)) return;
         setPersistenceRequired();
-        int chunkX = chunkPosition().x;
-        int chunkZ = chunkPosition().z;
+        int chunkX = chunkPosition().x();
+        int chunkZ = chunkPosition().z();
         if (forcedChunkX == chunkX && forcedChunkZ == chunkZ) return;
         if (forcedChunkX != Integer.MIN_VALUE) serverLevel.setChunkForced(forcedChunkX, forcedChunkZ, false);
         serverLevel.setChunkForced(chunkX, chunkZ, true);
