@@ -64,6 +64,7 @@ public final class DedPritykaFsmGoal extends Goal {
     private BlockPos workbenchRetreatTarget;
     private Vec3 lastGiantPosition;
     private int giantNoProgressTicks;
+    private int distantPlayerTeleportCooldown;
 
     public DedPritykaFsmGoal(DedPritykaEntity ded) {
         this.ded = ded;
@@ -111,6 +112,8 @@ public final class DedPritykaFsmGoal extends Goal {
             tickWorkbenchAmbush();
             return;
         }
+        if (distantPlayerTeleportCooldown > 0) distantPlayerTeleportCooldown--;
+        if (tryTeleportNearDistantPlayer()) return;
         if (ded.getTarget() instanceof Player windTarget && windTarget.isAlive()
                 && tryThrowWindCharge(windTarget)) return;
         if (ded.isNightHunt()) {
@@ -244,6 +247,83 @@ public final class DedPritykaFsmGoal extends Goal {
             case FLEE -> tickFlee(player);
             case SABOTAGE -> tickSabotage(player);
         }
+    }
+
+    /**
+     * Если игрок ушёл далеко и обычная цель уже потеряна, Дед переносится
+     * на безопасную позицию в 18–26 блоках от него, предпочтительно за укрытием.
+     */
+    private boolean tryTeleportNearDistantPlayer() {
+        if (!(ded.level() instanceof ServerLevel serverLevel) || ded.isGrowingGiant()
+                || distantPlayerTeleportCooldown > 0) return false;
+
+        Player player = serverLevel.players().stream()
+                .filter(candidate -> candidate.isAlive() && !candidate.isSpectator())
+                .min(java.util.Comparator.comparingDouble(ded::distanceToSqr))
+                .orElse(null);
+        if (player == null || ded.distanceToSqr(player) <= DedConfig.DISTANT_TELEPORT_TRIGGER_DISTANCE
+                * DedConfig.DISTANT_TELEPORT_TRIGGER_DISTANCE) return false;
+
+        BlockPos destination = findDistantTeleportSpot(serverLevel, player);
+        if (destination == null) {
+            // Не спамим поиском каждый тик, но повторяем попытку, если рядом пока нет площадки.
+            distantPlayerTeleportCooldown = 100;
+            return false;
+        }
+
+        ded.getNavigation().stop();
+        ded.teleportTo(destination.getX() + 0.5, destination.getY(), destination.getZ() + 0.5);
+        ded.setDeltaMovement(Vec3.ZERO);
+        ded.setHidingSpot(null, null);
+        ded.setDedState(DedPritykaEntity.State.HIDING);
+        stateTicks = 0;
+        lookAwayTicks = 0;
+        distantPlayerTeleportCooldown = DedConfig.DISTANT_TELEPORT_COOLDOWN_TICKS;
+        return true;
+    }
+
+    /** Ищет открытую площадку на поверхности на заданном удалении от игрока. */
+    private BlockPos findDistantTeleportSpot(ServerLevel serverLevel, Player player) {
+        BlockPos best = null;
+        double bestScore = Double.MAX_VALUE;
+        Vec3 playerEye = player.getEyePosition();
+
+        for (int attempt = 0; attempt < DedConfig.DISTANT_TELEPORT_SEARCH_ATTEMPTS; attempt++) {
+            double angle = ded.getRandom().nextDouble() * Math.PI * 2.0;
+            double distance = DedConfig.DISTANT_TELEPORT_MIN_DISTANCE
+                    + ded.getRandom().nextDouble() * (DedConfig.DISTANT_TELEPORT_MAX_DISTANCE
+                    - DedConfig.DISTANT_TELEPORT_MIN_DISTANCE);
+            int x = player.blockPosition().getX() + (int) Math.round(Math.cos(angle) * distance);
+            int z = player.blockPosition().getZ() + (int) Math.round(Math.sin(angle) * distance);
+            BlockPos surface = serverLevel.getHeightmapPos(
+                    net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                    new BlockPos(x, player.blockPosition().getY(), z));
+
+            if (!serverLevel.hasChunkAt(surface) || !serverLevel.hasChunkAt(surface.above())) continue;
+            BlockState feet = serverLevel.getBlockState(surface);
+            BlockState head = serverLevel.getBlockState(surface.above());
+            BlockState floor = serverLevel.getBlockState(surface.below());
+            if (!feet.getCollisionShape(serverLevel, surface).isEmpty()
+                    || !head.getCollisionShape(serverLevel, surface.above()).isEmpty()
+                    || !feet.getFluidState().isEmpty() || !head.getFluidState().isEmpty()
+                    || !floor.isFaceSturdy(serverLevel, surface.below(), Direction.UP)) continue;
+
+            Vec3 target = new Vec3(surface.getX() + 0.5, surface.getY(), surface.getZ() + 0.5);
+            AABB movedBox = ded.getBoundingBox().move(target.subtract(ded.position()));
+            if (!serverLevel.noCollision(ded, movedBox)) continue;
+
+            HitResult sight = serverLevel.clip(new ClipContext(playerEye, target.add(0.0, 1.0, 0.0),
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+            boolean hidden = sight instanceof BlockHitResult;
+            double score = Math.abs(distance - 22.0) + (hidden ? 0.0 : 12.0)
+                    + ded.distanceToSqr(target) * 0.0005;
+            if (score < bestScore) {
+                bestScore = score;
+                best = surface.immutable();
+                if (hidden && score < 2.0) break;
+            }
+        }
+        return best;
     }
 
     /** Поведение, когда рядом нет цели-игрока: тихое блуждание, грибы и охота. */

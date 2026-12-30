@@ -42,6 +42,13 @@ public final class DedConfig {
     public static final int FIRST_SPAWN_MAX_DISTANCE = 26;
     public static final int FIRST_SPAWN_SEARCH_ATTEMPTS = 32;
     public static final int FIRST_SPAWN_DUPLICATE_RADIUS = 48;
+
+    // Дед не теряется, если игрок убежал далеко от места его появления.
+    public static final double DISTANT_TELEPORT_TRIGGER_DISTANCE = 64.0;
+    public static final int DISTANT_TELEPORT_MIN_DISTANCE = 18;
+    public static final int DISTANT_TELEPORT_MAX_DISTANCE = 26;
+    public static final int DISTANT_TELEPORT_SEARCH_ATTEMPTS = 64;
+    public static final int DISTANT_TELEPORT_COOLDOWN_TICKS = 600;
     public static final double ENTITY_WIDTH = 0.85;
     public static final double ENTITY_HEIGHT = 2.2;
     public static final double ATTACK_DAMAGE_HEALTH_FRACTION = 0.50;
