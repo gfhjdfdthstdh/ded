@@ -274,7 +274,7 @@ public final class DedPritykaFsmGoal extends Goal {
         }
 
         ded.getNavigation().stop();
-        ded.teleportTo(destination.getX() + 0.5, destination.getY(), destination.getZ() + 0.5);
+        ded.teleportAndKeepChunkLoaded(destination.getX() + 0.5, destination.getY(), destination.getZ() + 0.5);
         ded.setDeltaMovement(Vec3.ZERO);
         ded.setHidingSpot(null, null);
         ded.setDedState(DedPritykaEntity.State.HIDING);
@@ -802,7 +802,7 @@ public final class DedPritykaFsmGoal extends Goal {
                         AABB movedBox = ded.getBoundingBox().move(candidate.subtract(origin));
                         if (ded.level().noCollision(ded, movedBox)) {
                             ded.getNavigation().stop();
-                            ded.teleportTo(candidate.x, candidate.y, candidate.z);
+                            ded.teleportAndKeepChunkLoaded(candidate.x, candidate.y, candidate.z);
                             ded.setDeltaMovement(Vec3.ZERO);
                             return true;
                         }

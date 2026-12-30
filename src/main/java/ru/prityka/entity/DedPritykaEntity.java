@@ -39,6 +39,8 @@ public final class DedPritykaEntity extends PathfinderMob {
     private int giantPhase;
     private int giantPhaseTicks;
     private Player workbenchAmbushTarget;
+    private int forcedChunkX = Integer.MIN_VALUE;
+    private int forcedChunkZ = Integer.MIN_VALUE;
     private static final EntityDataAccessor<Boolean> DATA_NIGHT_HUNT =
             SynchedEntityData.defineId(DedPritykaEntity.class, EntityDataSerializers.BOOLEAN);
 
@@ -52,6 +54,25 @@ public final class DedPritykaEntity extends PathfinderMob {
     public Player getWorkbenchAmbushTarget() { return workbenchAmbushTarget; }
     public void clearWorkbenchAmbush() { workbenchAmbushTarget = null; }
     public boolean isNightHunt() { return this.entityData.get(DATA_NIGHT_HUNT); }
+
+    /** Keep the chunk containing Ded loaded while the player is far away. */
+    public void keepCurrentChunkLoaded() {
+        if (!(level() instanceof net.minecraft.server.level.ServerLevel serverLevel)) return;
+        setPersistenceRequired();
+        int chunkX = chunkPosition().x;
+        int chunkZ = chunkPosition().z;
+        if (forcedChunkX == chunkX && forcedChunkZ == chunkZ) return;
+        if (forcedChunkX != Integer.MIN_VALUE) serverLevel.setChunkForced(forcedChunkX, forcedChunkZ, false);
+        serverLevel.setChunkForced(chunkX, chunkZ, true);
+        forcedChunkX = chunkX;
+        forcedChunkZ = chunkZ;
+    }
+
+    /** Teleport while moving the forced chunk ticket with the entity. */
+    public void teleportAndKeepChunkLoaded(double x, double y, double z) {
+        teleportTo(x, y, z);
+        keepCurrentChunkLoaded();
+    }
 
     public State getDedState() {
         int ordinal = this.entityData.get(DATA_DED_STATE);
@@ -94,6 +115,7 @@ public final class DedPritykaEntity extends PathfinderMob {
     @Override
     public void tick() {
         super.tick();
+        if (!level().isClientSide()) keepCurrentChunkLoaded();
         if (sabotageCooldown > 0) sabotageCooldown--;
         if (!level().isClientSide()) {
             long time = level().getOverworldClockTime() % 24000L;

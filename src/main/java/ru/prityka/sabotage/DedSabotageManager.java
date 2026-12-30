@@ -149,6 +149,7 @@ public final class DedSabotageManager {
                     DedPritykaEntity ded = DedEntityTypes.DED_PRITYKA.create(level, EntitySpawnReason.EVENT);
                     if (ded == null) return null;
                     ded.setPos(surface.getX() + 0.5, surface.getY(), surface.getZ() + 0.5);
+                    ded.keepCurrentChunkLoaded();
                     ded.setYRot(player.getYRot() + 180.0F);
                     ded.setDedState(DedPritykaEntity.State.HIDING);
                     if (level.noCollision(ded, ded.getBoundingBox()) && level.addFreshEntity(ded)) {
