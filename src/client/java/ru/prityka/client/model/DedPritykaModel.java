@@ -45,7 +45,7 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
                         // Sparse grey side hair, leaving the forehead open.
                         .texOffs(32, 9).addBox(-4.5F, -6.2F, -1.0F, 1.2F, 3.2F, 2.0F)
                         .texOffs(32, 9).addBox(3.3F, -6.2F, -1.0F, 1.2F, 3.2F, 2.0F),
-                PartPose.offsetAndRotation(0.0F, 1.5F, -2.0F, 0.08F, 0.0F, 0.12F));
+                PartPose.offsetAndRotation(0.0F, 1.5F, -2.0F, 0.04F, 0.0F, 0.04F));
 
         // Oversized ears and beard; facial details are drawn once in the head's dedicated UV area.
         head.addOrReplaceChild("ears",
@@ -158,9 +158,9 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
         parachute.yRot = Mth.sin(state.ageInTicks * 0.035F) * 0.035F;
 
         float idle = state.ageInTicks * 0.045F;
-        head.xRot = state.xRot * Mth.DEG_TO_RAD + 0.10F;
+        head.xRot = state.xRot * Mth.DEG_TO_RAD + 0.04F;
         head.yRot = state.yRot * Mth.DEG_TO_RAD;
-        head.zRot = 0.18F + Mth.sin(idle * 0.7F) * 0.025F;
+        head.zRot = 0.04F + Mth.sin(idle * 0.7F) * 0.012F;
         body.xRot = 0.30F + Mth.sin(idle) * 0.025F;
         body.yRot = Mth.sin(idle * 0.55F) * 0.035F;
 
