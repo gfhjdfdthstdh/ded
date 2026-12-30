@@ -36,7 +36,7 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
                 CubeListBuilder.create()
                         .texOffs(0, 20).addBox(-2.6F, -5.0F, -2.0F, 5.2F, 10.0F, 4.0F)
                         .texOffs(0, 35).addBox(-2.8F, 3.0F, -2.1F, 5.6F, 3.0F, 4.2F),
-                PartPose.offsetAndRotation(0.0F, 10.0F, 1.0F, 0.30F, 0.0F, 0.0F));
+                PartPose.offsetAndRotation(0.0F, 10.0F, 1.0F, 0.34F, 0.0F, 0.0F));
 
         // Small, narrow skull like the selected skeletal reference.
         PartDefinition head = root.addOrReplaceChild("head",
@@ -78,19 +78,19 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
         PartDefinition leftArm = root.addOrReplaceChild("left_arm",
                 CubeListBuilder.create().texOffs(20, 20)
                         .addBox(-0.48F, 0.0F, -0.42F, 0.9F, 9.0F, 0.85F),
-                PartPose.offset(-2.7F, 7.0F, 0.0F));
+                PartPose.offsetAndRotation(-2.5F, 7.0F, 0.0F, 0.0F, 0.0F, 0.42F));
         leftArm.addOrReplaceChild("left_forearm",
                 CubeListBuilder.create().texOffs(20, 20)
                         .addBox(-0.38F, 0.0F, -0.35F, 0.75F, 9.0F, 0.7F),
-                PartPose.offsetAndRotation(0.0F, 8.5F, 0.0F, -0.04F, 0.0F, -0.04F));
+                PartPose.offsetAndRotation(-0.05F, 8.2F, 0.0F, -0.04F, 0.0F, 0.10F));
         PartDefinition rightArm = root.addOrReplaceChild("right_arm",
                 CubeListBuilder.create().texOffs(20, 20)
                         .addBox(-0.48F, 0.0F, -0.42F, 0.9F, 9.0F, 0.85F),
-                PartPose.offset(2.7F, 7.0F, 0.0F));
+                PartPose.offsetAndRotation(2.5F, 7.0F, 0.0F, 0.0F, 0.0F, -0.42F));
         rightArm.addOrReplaceChild("right_forearm",
                 CubeListBuilder.create().texOffs(20, 20)
                         .addBox(-0.38F, 0.0F, -0.35F, 0.75F, 9.0F, 0.7F),
-                PartPose.offsetAndRotation(0.0F, 8.5F, 0.0F, -0.04F, 0.0F, 0.04F));
+                PartPose.offsetAndRotation(0.05F, 8.2F, 0.0F, -0.04F, 0.0F, -0.10F));
         addHand(leftArm, "left_hand", true);
         addHand(rightArm, "right_hand", false);
 
@@ -117,8 +117,8 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
         root.addOrReplaceChild("parachute",
                 CubeListBuilder.create().texOffs(48, 48)
                         .addBox(-8.0F, -1.0F, -6.0F, 16.0F, 1.0F, 12.0F),
-                PartPose.offset(0.0F, -23.0F, 0.0F));
-        return LayerDefinition.create(mesh, 64, 64);
+                PartPose.offset(0.0F, -24.0F, 0.0F));
+        return LayerDefinition.create(mesh, 128, 128);
     }
 
     private static void addHand(PartDefinition arm, String name, boolean left) {
