@@ -91,7 +91,7 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
                         .addBox(2.45F, -2.65F, -3.95F, 1.0F, 1.5F, 0.25F),
                 PartPose.ZERO);
 
-        jaw = head.addOrReplaceChild("jaw",
+        head.addOrReplaceChild("jaw",
                 CubeListBuilder.create().texOffs(32, 16)
                         .addBox(-1.35F, -0.75F, -3.8F, 2.7F, 0.8F, 0.8F),
                 PartPose.ZERO);
