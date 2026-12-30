@@ -108,12 +108,14 @@ public final class DedPritykaFsmGoal extends Goal {
                     SoundSource.NEUTRAL, 1.15F, 0.72F + ded.getRandom().nextFloat() * 0.22F);
             ambientGroanCooldown = 120 + ded.getRandom().nextInt(100);
         }
+        // Телепортация проверяется раньше всех временных задач (включая засаду у верстака),
+        // иначе активная засада могла навсегда блокировать возвращение Деда к убежавшему игроку.
+        if (distantPlayerTeleportCooldown > 0) distantPlayerTeleportCooldown--;
+        if (tryTeleportNearDistantPlayer()) return;
         if (ded.getWorkbenchAmbushTarget() != null) {
             tickWorkbenchAmbush();
             return;
         }
-        if (distantPlayerTeleportCooldown > 0) distantPlayerTeleportCooldown--;
-        if (tryTeleportNearDistantPlayer()) return;
         if (ded.getTarget() instanceof Player windTarget && windTarget.isAlive()
                 && tryThrowWindCharge(windTarget)) return;
         if (ded.isNightHunt()) {
