@@ -63,7 +63,7 @@ public final class DedSabotageManager {
                 BlockPos adjacent = clicked.relative(hit.getDirection()).immutable();
                 if (held.is(Items.CRAFTING_TABLE)) {
                     WORKBENCH_CANDIDATES.computeIfAbsent(level, ignored -> new ArrayList<>())
-                            .add(new WorkbenchCandidate(player, adjacent, 3));
+                            .add(new WorkbenchCandidate(player, adjacent, 20));
                 }
                 // Проверяем сам тип предмета: не полагаемся на теги кроватей.
                 if (held.is(ItemTags.BEDS)) {
@@ -92,21 +92,21 @@ public final class DedSabotageManager {
         ListIterator<WorkbenchCandidate> iterator = candidates.listIterator();
         while (iterator.hasNext()) {
             WorkbenchCandidate candidate = iterator.next();
-            if (level.getBlockState(candidate.pos()).is(Blocks.CRAFTING_TABLE)
-                    && candidate.player().isAlive()) {
+            BlockPos placedTable = findNearbyWorkbench(level, candidate.pos());
+            if (placedTable != null && candidate.player().isAlive()) {
                 AABB area = new AABB(candidate.pos()).inflate(32.0);
                 Player player = candidate.player();
                 Set<UUID> seenPlayers = WORKBENCH_SEEN_PLAYERS.computeIfAbsent(level, ignored -> new HashSet<>());
                 boolean firstWorkbench = !seenPlayers.contains(player.getUUID());
                 if (firstWorkbench) {
                     // Первый верстак: создаём ровно одного Деда возле места установки.
-                    DedPritykaEntity spawned = spawnWorkbenchDed(level, candidate.pos(), player);
+                    DedPritykaEntity spawned = spawnWorkbenchDed(level, placedTable, player);
                     if (spawned != null) {
                         spawned.beginWorkbenchAmbush(player);
                         seenPlayers.add(player.getUUID());
                     } else {
                         // Не помечаем событие завершённым, если рядом не нашлось места для спавна.
-                        iterator.set(new WorkbenchCandidate(player, candidate.pos(), 1));
+                        iterator.set(new WorkbenchCandidate(player, candidate.pos(), 5));
                         continue;
                     }
                 } else {
@@ -129,6 +129,19 @@ public final class DedSabotageManager {
             }
         }
         if (candidates.isEmpty()) WORKBENCH_CANDIDATES.remove(level);
+    }
+
+    /** Finds the newly placed table around the clicked face; placement callbacks can report either side. */
+    private static BlockPos findNearbyWorkbench(ServerLevel level, BlockPos center) {
+        for (int dy = -1; dy <= 1; dy++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    BlockPos pos = center.offset(dx, dy, dz);
+                    if (level.getBlockState(pos).is(Blocks.CRAFTING_TABLE)) return pos.immutable();
+                }
+            }
+        }
+        return null;
     }
 
     /** Создаёт первого Деда на безопасной площадке рядом с первым верстаком игрока. */

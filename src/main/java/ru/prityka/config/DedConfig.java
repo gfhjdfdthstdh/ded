@@ -50,7 +50,7 @@ public final class DedConfig {
     public static final int DISTANT_TELEPORT_SEARCH_ATTEMPTS = 64;
     public static final int DISTANT_TELEPORT_COOLDOWN_TICKS = 200;
     public static final double ENTITY_WIDTH = 0.85;
-    public static final double ENTITY_HEIGHT = 2.2;
+    public static final double ENTITY_HEIGHT = 2.5;
     public static final double ATTACK_DAMAGE_HEALTH_FRACTION = 0.50;
 
     // Редкие заряды ветра: один выстрел, затем случайная пауза 3–6 минут.
