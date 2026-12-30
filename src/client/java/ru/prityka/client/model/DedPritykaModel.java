@@ -38,31 +38,62 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
                         .texOffs(0, 35).addBox(-1.7F, 5.0F, -1.45F, 3.4F, 2.0F, 2.9F),
                 PartPose.offsetAndRotation(0.0F, 10.0F, 1.0F, 0.38F, 0.0F, 0.0F));
 
-        // Small, narrow, slightly tilted skull. The beard hangs separately below the face.
+        // Taller, bald elderly head with prominent ears, a broad nose and a clearly readable face.
         PartDefinition head = root.addOrReplaceChild("head",
                 CubeListBuilder.create()
-                        .texOffs(0, 0).addBox(-2.55F, -5.8F, -2.55F, 5.1F, 6.2F, 5.1F),
-                PartPose.offsetAndRotation(0.0F, 1.2F, -2.0F, 0.10F, 0.0F, -0.10F));
+                        .texOffs(0, 0).addBox(-4.0F, -7.5F, -4.0F, 8.0F, 9.0F, 8.0F)
+                        // Sparse grey side hair, leaving the forehead open.
+                        .texOffs(32, 9).addBox(-4.5F, -6.2F, -1.0F, 1.2F, 3.2F, 2.0F)
+                        .texOffs(32, 9).addBox(3.3F, -6.2F, -1.0F, 1.2F, 3.2F, 2.0F),
+                PartPose.offsetAndRotation(0.0F, 1.5F, -2.0F, 0.08F, 0.0F, 0.12F));
 
+        // Large ears like the reference, with visible lobes on both sides.
         head.addOrReplaceChild("ears",
                 CubeListBuilder.create().texOffs(32, 9)
-                        .addBox(-3.45F, -4.1F, -0.65F, 0.95F, 2.0F, 1.25F)
-                        .addBox(2.5F, -4.1F, -0.65F, 0.95F, 2.0F, 1.25F),
+                        .addBox(-5.0F, -4.8F, -1.0F, 1.5F, 2.8F, 1.7F)
+                        .addBox(3.5F, -4.8F, -1.0F, 1.5F, 2.8F, 1.7F),
                 PartPose.ZERO);
-        head.addOrReplaceChild("side_hair",
-                CubeListBuilder.create().texOffs(32, 9)
-                        .addBox(-2.65F, -5.5F, -0.5F, 0.65F, 2.0F, 1.5F)
-                        .addBox(2.0F, -5.5F, -0.5F, 0.65F, 2.0F, 1.5F),
+
+        // Separate dark brows, bright eyeballs and dark pupils: no muddy face patches.
+        head.addOrReplaceChild("eye_sockets",
+                CubeListBuilder.create().texOffs(20, 20)
+                        .addBox(-3.0F, -4.9F, -4.12F, 2.4F, 1.8F, 0.28F)
+                        .addBox(0.6F, -4.9F, -4.12F, 2.4F, 1.8F, 0.28F),
+                PartPose.ZERO);
+        head.addOrReplaceChild("eyes",
+                CubeListBuilder.create().texOffs(20, 24)
+                        .addBox(-2.65F, -4.55F, -4.30F, 1.55F, 1.05F, 0.22F)
+                        .addBox(1.10F, -4.55F, -4.30F, 1.55F, 1.05F, 0.22F),
+                PartPose.ZERO);
+        head.addOrReplaceChild("pupils",
+                CubeListBuilder.create().texOffs(28, 20)
+                        .addBox(-2.10F, -4.48F, -4.46F, 0.55F, 0.78F, 0.16F)
+                        .addBox(1.65F, -4.48F, -4.46F, 0.55F, 0.78F, 0.16F),
+                PartPose.ZERO);
+
+        // Broad, bulbous nose inspired by the reference silhouette.
+        head.addOrReplaceChild("nose",
+                CubeListBuilder.create().texOffs(28, 24)
+                        .addBox(-1.0F, -3.9F, -4.25F, 2.0F, 2.2F, 1.45F),
+                PartPose.ZERO);
+
+        // Small dark mouth opening and a clear row of pale teeth beneath the nose.
+        head.addOrReplaceChild("mouth",
+                CubeListBuilder.create().texOffs(28, 27)
+                        .addBox(-1.35F, -1.55F, -4.12F, 2.7F, 1.05F, 0.30F)
+                        .texOffs(28, 29).addBox(-1.15F, -1.58F, -4.30F, 2.3F, 0.30F, 0.12F),
                 PartPose.ZERO);
         PartDefinition jaw = head.addOrReplaceChild("jaw",
-                CubeListBuilder.create().texOffs(32, 0)
-                        .addBox(-0.95F, -0.10F, -2.65F, 1.9F, 0.5F, 0.5F),
+                CubeListBuilder.create().texOffs(28, 29)
+                        .addBox(-1.35F, -0.55F, -3.95F, 2.7F, 0.75F, 0.75F),
                 PartPose.offset(0.0F, 0.0F, 0.0F));
+
+        // Long white beard starts below the mouth so it cannot cover the facial features.
         head.addOrReplaceChild("beard",
                 CubeListBuilder.create().texOffs(32, 0)
-                        .addBox(-2.0F, -0.05F, -2.7F, 4.0F, 3.0F, 1.9F)
-                        .texOffs(32, 12).addBox(-1.55F, 2.5F, -2.45F, 3.1F, 3.0F, 1.6F)
-                        .texOffs(44, 12).addBox(-0.8F, 4.8F, -2.15F, 1.6F, 2.0F, 1.25F),
+                        .addBox(-2.9F, -0.15F, -3.85F, 5.8F, 4.0F, 2.9F)
+                        .texOffs(32, 12).addBox(-2.2F, 3.0F, -3.55F, 4.4F, 3.8F, 2.4F)
+                        .texOffs(44, 12).addBox(-1.2F, 5.8F, -3.15F, 2.4F, 2.5F, 1.8F),
                 PartPose.ZERO);
 
         // A rope tied around the waist, with two hanging ends.
@@ -118,7 +149,7 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
                 CubeListBuilder.create().texOffs(48, 48)
                         .addBox(-8.0F, -1.0F, -6.0F, 16.0F, 1.0F, 12.0F),
                 PartPose.offset(0.0F, -24.0F, 0.0F));
-        return LayerDefinition.create(mesh, 128, 128);
+        return LayerDefinition.create(mesh, 64, 64);
     }
 
     private static void addHand(PartDefinition arm, String name, boolean left) {
