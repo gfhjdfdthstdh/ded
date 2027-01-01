@@ -48,23 +48,8 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
         PartDefinition head = root.addOrReplaceChild("head",
                 CubeListBuilder.create()
                         .texOffs(0, 0).addBox(-4.0F, -7.5F, -4.0F, 8.0F, 8.0F, 8.0F)
-                        // Sparse grey side hair, leaving the forehead open.
-                        .texOffs(32, 9).addBox(-4.5F, -6.2F, -1.0F, 1.2F, 3.2F, 2.0F)
-                        .texOffs(32, 9).addBox(3.3F, -6.2F, -1.0F, 1.2F, 3.2F, 2.0F),
+                        // Side hair omitted until the side UV atlas is cleaned; keep both head sides plain.
                 PartPose.offsetAndRotation(0.0F, 1.5F, -2.0F, 0.08F, 0.0F, 0.0F));
-
-        // Face mask: use the clean side-skin UV strip to cover the misplaced eye/mouth pixels
-        // on the old front UV. All new features are then placed symmetrically in model space.
-        head.addOrReplaceChild("face_mask",
-                CubeListBuilder.create().texOffs(0, 0)
-                        .addBox(-3.78F, -7.05F, -4.18F, 7.56F, 7.0F, 0.10F),
-                PartPose.ZERO);
-
-        // Small skin patch covers only the stray dark rectangular mark on the visible right cheek.
-        head.addOrReplaceChild("right_cheek_cleanup",
-                CubeListBuilder.create().texOffs(0, 0)
-                        .addBox(4.015F, -3.1F, -1.65F, 0.08F, 1.65F, 2.2F),
-                PartPose.ZERO);
 
         PartDefinition face = head.addOrReplaceChild("face_details",
                 CubeListBuilder.create(),
@@ -111,7 +96,7 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
 
         // Long grey beard sits in front of the head surface (negative Z), not buried inside it.
         head.addOrReplaceChild("beard",
-                CubeListBuilder.create().texOffs(32, 9)
+                CubeListBuilder.create().texOffs(32, 0)
                         .addBox(-2.75F, -0.15F, -4.28F, 5.5F, 5.0F, 1.0F)
                         .addBox(-2.05F, 4.15F, -4.18F, 4.1F, 2.8F, 0.9F)
                         .addBox(-1.25F, 6.35F, -4.05F, 2.5F, 1.8F, 0.8F),
