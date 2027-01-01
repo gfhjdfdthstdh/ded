@@ -47,8 +47,7 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
         // Taller, bald elderly head with prominent ears, a broad nose and a clearly readable face.
         PartDefinition head = root.addOrReplaceChild("head",
                 CubeListBuilder.create()
-                        .texOffs(0, 0).addBox(-4.0F, -7.5F, -4.0F, 8.0F, 8.0F, 8.0F)
-                        // Side hair omitted until the side UV atlas is cleaned; keep both head sides plain.
+                        .texOffs(0, 0).addBox(-4.0F, -7.5F, -4.0F, 8.0F, 8.0F, 8.0F),
                 PartPose.offsetAndRotation(0.0F, 1.5F, -2.0F, 0.08F, 0.0F, 0.0F));
 
         PartDefinition face = head.addOrReplaceChild("face_details",
