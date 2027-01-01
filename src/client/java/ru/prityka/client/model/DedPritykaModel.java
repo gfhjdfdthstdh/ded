@@ -38,6 +38,12 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
                         .texOffs(0, 35).addBox(-2.8F, 3.0F, -2.1F, 5.6F, 3.0F, 4.2F),
                 PartPose.offsetAndRotation(0.0F, 10.0F, 1.0F, 0.30F, 0.0F, 0.0F));
 
+        // Visible skin-coloured neck bridges the head and the hunched torso.
+        root.addOrReplaceChild("neck",
+                CubeListBuilder.create().texOffs(0, 0)
+                        .addBox(-1.15F, 0.0F, -1.35F, 2.3F, 4.2F, 2.5F),
+                PartPose.offset(0.0F, 1.8F, -1.15F));
+
         // Taller, bald elderly head with prominent ears, a broad nose and a clearly readable face.
         PartDefinition head = root.addOrReplaceChild("head",
                 CubeListBuilder.create()
@@ -54,26 +60,19 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
                         .addBox(-3.78F, -7.05F, -4.18F, 7.56F, 7.0F, 0.10F),
                 PartPose.ZERO);
 
-        // Cover the old side-face UVs too: the previous texture had a stray eye/mouth on the right cheek.
-        head.addOrReplaceChild("left_side_mask",
-                CubeListBuilder.create().texOffs(0, 0)
-                        .addBox(-4.12F, -6.95F, -3.45F, 0.12F, 6.85F, 6.9F),
-                PartPose.ZERO);
-        head.addOrReplaceChild("right_side_mask",
-                CubeListBuilder.create().texOffs(0, 0)
-                        .addBox(4.00F, -6.95F, -3.45F, 0.12F, 6.85F, 6.9F),
-                PartPose.ZERO);
+        // Side masks removed: their side UV faces were wrapping the old mouth texture around the head.
+        // The original head side panels remain clean and uninterrupted.
 
         PartDefinition face = head.addOrReplaceChild("face_details",
                 CubeListBuilder.create(),
                 PartPose.ZERO);
         // Large, close-set eyes and heavy brows create a permanently grumpy expression.
         face.addOrReplaceChild("left_eye",
-                CubeListBuilder.create().texOffs(0, 40)
+                CubeListBuilder.create().texOffs(20, 40)
                         .addBox(-2.45F, -5.45F, -4.34F, 1.35F, 1.15F, 0.16F),
                 PartPose.ZERO);
         face.addOrReplaceChild("right_eye",
-                CubeListBuilder.create().texOffs(0, 40)
+                CubeListBuilder.create().texOffs(20, 40)
                         .addBox(1.10F, -5.45F, -4.34F, 1.35F, 1.15F, 0.16F),
                 PartPose.ZERO);
         face.addOrReplaceChild("left_brow",
