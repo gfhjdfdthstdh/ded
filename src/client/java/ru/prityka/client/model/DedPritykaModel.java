@@ -45,7 +45,38 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
                         // Sparse grey side hair, leaving the forehead open.
                         .texOffs(32, 9).addBox(-4.5F, -6.2F, -1.0F, 1.2F, 3.2F, 2.0F)
                         .texOffs(32, 9).addBox(3.3F, -6.2F, -1.0F, 1.2F, 3.2F, 2.0F),
-                PartPose.offsetAndRotation(0.0F, 1.5F, -2.0F, 0.08F, 0.0F, 0.12F));
+                PartPose.offsetAndRotation(0.0F, 1.5F, -2.0F, 0.08F, 0.0F, 0.0F));
+
+        // Face mask: use the clean side-skin UV strip to cover the misplaced eye/mouth pixels
+        // on the old front UV. All new features are then placed symmetrically in model space.
+        head.addOrReplaceChild("face_mask",
+                CubeListBuilder.create().texOffs(0, 0)
+                        .addBox(-3.78F, -7.05F, -4.18F, 7.56F, 7.0F, 0.10F),
+                PartPose.ZERO);
+
+        PartDefinition face = head.addOrReplaceChild("face_details",
+                CubeListBuilder.create(),
+                PartPose.ZERO);
+        // Matching pair of deep-set eyes, placed on the same front plane.
+        face.addOrReplaceChild("left_eye",
+                CubeListBuilder.create().texOffs(0, 40)
+                        .addBox(-2.35F, -5.45F, -4.31F, 1.05F, 0.9F, 0.12F),
+                PartPose.ZERO);
+        face.addOrReplaceChild("right_eye",
+                CubeListBuilder.create().texOffs(0, 40)
+                        .addBox(1.30F, -5.45F, -4.31F, 1.05F, 0.9F, 0.12F),
+                PartPose.ZERO);
+        // A single centered, protruding nose.
+        face.addOrReplaceChild("nose",
+                CubeListBuilder.create().texOffs(0, 0)
+                        .addBox(-0.65F, -4.65F, -4.48F, 1.3F, 1.8F, 0.62F)
+                        .addBox(-0.9F, -3.25F, -4.62F, 1.8F, 0.85F, 0.78F),
+                PartPose.ZERO);
+        // Short mouth, deliberately much narrower than the head.
+        face.addOrReplaceChild("mouth",
+                CubeListBuilder.create().texOffs(0, 40)
+                        .addBox(-1.45F, -1.65F, -4.31F, 2.9F, 0.38F, 0.12F),
+                PartPose.ZERO);
 
         // Oversized ears and beard; facial details are drawn once in the head's dedicated UV area.
         head.addOrReplaceChild("ears",
@@ -158,7 +189,7 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
         float idle = state.ageInTicks * 0.045F;
         head.xRot = state.xRot * Mth.DEG_TO_RAD + 0.10F;
         head.yRot = state.yRot * Mth.DEG_TO_RAD;
-        head.zRot = 0.18F + Mth.sin(idle * 0.7F) * 0.025F;
+        head.zRot = 0.015F + Mth.sin(idle * 0.7F) * 0.008F;
         body.xRot = 0.30F + Mth.sin(idle) * 0.025F;
         body.yRot = Mth.sin(idle * 0.55F) * 0.035F;
 
