@@ -54,28 +54,46 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
                         .addBox(-3.78F, -7.05F, -4.18F, 7.56F, 7.0F, 0.10F),
                 PartPose.ZERO);
 
+        // Cover the old side-face UVs too: the previous texture had a stray eye/mouth on the right cheek.
+        head.addOrReplaceChild("left_side_mask",
+                CubeListBuilder.create().texOffs(0, 0)
+                        .addBox(-4.12F, -6.95F, -3.45F, 0.12F, 6.85F, 6.9F),
+                PartPose.ZERO);
+        head.addOrReplaceChild("right_side_mask",
+                CubeListBuilder.create().texOffs(0, 0)
+                        .addBox(4.00F, -6.95F, -3.45F, 0.12F, 6.85F, 6.9F),
+                PartPose.ZERO);
+
         PartDefinition face = head.addOrReplaceChild("face_details",
                 CubeListBuilder.create(),
                 PartPose.ZERO);
-        // Matching pair of deep-set eyes, placed on the same front plane.
+        // Large, close-set eyes and heavy brows create a permanently grumpy expression.
         face.addOrReplaceChild("left_eye",
                 CubeListBuilder.create().texOffs(0, 40)
-                        .addBox(-2.35F, -5.45F, -4.31F, 1.05F, 0.9F, 0.12F),
+                        .addBox(-2.45F, -5.45F, -4.34F, 1.35F, 1.15F, 0.16F),
                 PartPose.ZERO);
         face.addOrReplaceChild("right_eye",
                 CubeListBuilder.create().texOffs(0, 40)
-                        .addBox(1.30F, -5.45F, -4.31F, 1.05F, 0.9F, 0.12F),
+                        .addBox(1.10F, -5.45F, -4.34F, 1.35F, 1.15F, 0.16F),
                 PartPose.ZERO);
-        // A single centered, protruding nose.
+        face.addOrReplaceChild("left_brow",
+                CubeListBuilder.create().texOffs(32, 9)
+                        .addBox(-2.65F, -6.05F, -4.48F, 1.85F, 0.55F, 0.34F),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.18F));
+        face.addOrReplaceChild("right_brow",
+                CubeListBuilder.create().texOffs(32, 9)
+                        .addBox(0.80F, -6.05F, -4.48F, 1.85F, 0.55F, 0.34F),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, -0.18F));
+        // Very large hooked nose, broad at the tip and clearly projecting from the face.
         face.addOrReplaceChild("nose",
                 CubeListBuilder.create().texOffs(0, 0)
-                        .addBox(-0.65F, -4.65F, -4.48F, 1.3F, 1.8F, 0.62F)
-                        .addBox(-0.9F, -3.25F, -4.62F, 1.8F, 0.85F, 0.78F),
+                        .addBox(-0.82F, -5.0F, -4.58F, 1.64F, 2.35F, 0.95F)
+                        .addBox(-1.15F, -3.25F, -4.85F, 2.3F, 1.15F, 1.25F),
                 PartPose.ZERO);
-        // Short mouth, deliberately much narrower than the head.
+        // A short, downturned frown below the nose.
         face.addOrReplaceChild("mouth",
                 CubeListBuilder.create().texOffs(0, 40)
-                        .addBox(-1.45F, -1.65F, -4.31F, 2.9F, 0.38F, 0.12F),
+                        .addBox(-1.15F, -1.65F, -4.35F, 2.3F, 0.32F, 0.14F),
                 PartPose.ZERO);
 
         // Oversized ears and beard; facial details are drawn once in the head's dedicated UV area.
@@ -89,11 +107,12 @@ public final class DedPritykaModel extends EntityModel<DedPritykaRenderState> {
                 CubeListBuilder.create(),
                 PartPose.offset(0.0F, 0.0F, 0.0F));
 
-        // Long, layered grey beard starts below the mouth, keeping the eyes and nose unobstructed.
+        // Long grey beard sits in front of the head surface (negative Z), not buried inside it.
         head.addOrReplaceChild("beard",
                 CubeListBuilder.create().texOffs(32, 0)
-                        .addBox(-2.65F, 0.2F, -3.65F, 5.3F, 6.4F, 2.5F)
-                        .addBox(-1.55F, 5.4F, -3.35F, 3.1F, 2.6F, 2.0F),
+                        .addBox(-2.75F, -0.15F, -4.28F, 5.5F, 5.0F, 1.0F)
+                        .addBox(-2.05F, 4.15F, -4.18F, 4.1F, 2.8F, 0.9F)
+                        .addBox(-1.25F, 6.35F, -4.05F, 2.5F, 1.8F, 0.8F),
                 PartPose.ZERO);
 
         // A rope tied around the waist, with two hanging ends.
